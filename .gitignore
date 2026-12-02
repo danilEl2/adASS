@@ -1,0 +1,17 @@
+# Ignore everything by default
+*
+
+# Keep this file
+!.gitignore
+
+# Tracked project folder
+!work/
+!work/**
+
+# Safety: never track secrets even if placed under work/
+secret.txt
+**/secret.txt
+.env
+.env.*
+*.pem
+*.key
