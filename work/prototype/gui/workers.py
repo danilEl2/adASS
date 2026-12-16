@@ -588,7 +588,7 @@ class PartialLoadWorker(BaseWorker):
 
 
 class GraphRebuildWorker(BaseWorker):
-    """Пересборка троек, опор и графа G' из уже посчитанных пар."""
+    """Пересборка троек, связей ниже порога и графа G' из уже посчитанных пар."""
 
     def __init__(
         self,

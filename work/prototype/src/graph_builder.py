@@ -15,8 +15,8 @@ KIND_SUPPORT = "support"
 KIND_SUPPORT_OUTSIDE_TOPK = "support_outside_topk"
 
 _MARK = {
-    KIND_SUPPORT: "опора",
-    KIND_SUPPORT_OUTSIDE_TOPK: "опора, вне верхних k",
+    KIND_SUPPORT: "ниже порога",
+    KIND_SUPPORT_OUTSIDE_TOPK: "ниже порога, вне верхних k",
 }
 
 
@@ -40,7 +40,7 @@ class Triple:
 
 
 def tactic_label(triple: Triple) -> str:
-    """Подпись техники в отчёте: у опоры есть пометка, у тройки — нет."""
+    """Подпись техники в отчёте: у связи ниже порога есть пометка, у тройки — нет."""
     mark = _MARK.get(triple.kind)
     if not mark:
         return triple.tactic
@@ -124,8 +124,8 @@ def select_supports(
 ) -> List[Triple]:
     """Вариант G: если тройки нет, одна техника t* = argmax min(sim(v,t), sim(h,t)).
 
-    Поиск по всему справочнику. Нулевой минимум опорой не ставим.
-    Опора не заменяет уже прошедшие тройки.
+    Поиск по всему справочнику. Нулевой минимум ниже порога не ставим.
+    Связь ниже порога не заменяет уже прошедшие тройки.
     """
     covered = {(t.vulnerability, t.threat) for t in triples}
     vu_top = top_k_vu or {}
@@ -181,7 +181,7 @@ def link_pairs(
     theta_vu_tt: float,
     theta_th_tt: float,
 ) -> List[Triple]:
-    """Тройки выше порога и одна опора на пару, у которой тройки нет."""
+    """Тройки выше порога и одна техника ниже порога на пару без тройки."""
     triples = find_triples(
         vu_th,
         vu_tt,
@@ -214,7 +214,7 @@ def _put_edge(
     relation: str,
     support: bool,
 ) -> None:
-    """Ребро тройки не затирается более поздней опорой той же пары вершин."""
+    """Ребро тройки не затирается более поздней связью ниже порога той же пары."""
     if graph.has_edge(left, right):
         data = graph.edges[left, right]
         if data.get("support") and not support:

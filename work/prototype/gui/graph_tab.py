@@ -138,7 +138,7 @@ def _draw_graph_figure(graph: nx.Graph):
                 color="#e67e22",
                 linestyle="--",
                 linewidth=1.6,
-                label="Опора",
+                label="Ниже порога",
             )
         )
     ax.legend(handles=legend_handles, loc="lower left", framealpha=0.92, fontsize=8)
@@ -176,7 +176,7 @@ def _export_pyvis_html(graph: nx.Graph, path: Path) -> None:
         weight = float(data.get("weight", 0.0))
         title = f"{data.get('relation', '')}: {weight:.4f}"
         if data.get("support"):
-            title = f"{title}; опора"
+            title = f"{title}; ниже порога"
         net.add_edge(u, v, value=weight, title=title)
     net.write_html(str(path), open_browser=False, notebook=False)
 
@@ -493,7 +493,7 @@ class GraphTab(QWidget):
         self.graph_changed.emit()
         msg = (
             f"Граф G': троек={data.get('n_triples', len(triples))}, "
-            f"опор={data.get('n_support', 0)}, "
+            f"ниже порога={data.get('n_support', 0)}, "
             f"вершин={data.get('n_nodes', graph.number_of_nodes())}, "
             f"рёбер={data.get('n_edges', graph.number_of_edges())}, "
             f"τ={tau:.2f}"
