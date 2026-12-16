@@ -1,0 +1,23 @@
+@startuml fig_2_1_method
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor #EDE9FE
+  BorderColor #334155
+  FontName Segoe UI
+}
+title Рисунок 2.1 – Функциональная схема метода автоматизированного сопоставления
+
+|Конвейер|
+start
+:Загрузка БДУ ФСТЭК\nи перечень VU;
+:Предобработка текстов;
+:Векторизация\nruBERT / TF-IDF;
+:Матрицы сходства\nи ранжирование;
+:Прореживание связей\nи тройки VU–TT–TH;
+:Экспертная валидация;
+:Фиксация результата\nи отчёт;
+stop
+
+@enduml

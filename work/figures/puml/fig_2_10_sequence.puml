@@ -1,0 +1,49 @@
+@startuml fig_2_10_sequence
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+title Рисунок 2.11 – Диаграмма последовательности\nсценарий «загрузка → сопоставление → валидация»
+
+actor "Специалист\nпо ИБ" as Spec
+participant "DesktopUI / CLI" as UI
+participant "Pipeline\n(src/)" as API
+participant "NLPipeline" as NLP
+participant "MatchingEngine" as ME
+participant "DBAdapter\n/ JSON out/" as DB
+
+note over Spec, UI
+  Предусловие: вход
+  логин и пароль
+  (рис. 2.8а)
+end note
+
+Spec -> UI : загрузить выгрузки БДУ
+UI -> API : load corpus
+API -> DB : сохранить VU / TH / TT
+DB --> API : ok
+API --> UI : корпус загружен
+
+Spec -> UI : запустить сопоставление (τ)
+UI -> API : match(τ)
+API -> NLP : preprocess + embed
+NLP --> API : векторы
+API -> ME : compare + filter(τ)
+ME -> DB : сохранить кандидатов Mapping
+DB --> ME : ids
+ME --> API : ranked matches
+API --> UI : список кандидатов
+
+Spec -> UI : подтвердить / отклонить пары
+UI -> API : update mapping
+API -> DB : status = confirmed|rejected
+DB --> API : ok
+API --> UI : обновлено
+
+Spec -> UI : сформировать отчёт
+UI -> API : report
+API -> DB : выборка confirmed
+API --> UI : CSV / MD / GraphML
+
+@enduml

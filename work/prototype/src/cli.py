@@ -1,0 +1,93 @@
+"""CLI прототипа сопоставления уязвимостей, угроз, тактик и техник."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
+
+def main(argv: list[str] | None = None) -> int:
+    from ensure_env import ensure_runtime
+
+    ensure_runtime(install=True)
+
+    from .pipeline import export_results, load_corpus, run_pipeline
+
+    parser = argparse.ArgumentParser(
+        description="Прототип автоматизированного сопоставления VU–TT–TH (Text Mining)"
+    )
+    root = _ROOT
+    parser.add_argument(
+        "--data",
+        type=Path,
+        default=root / "data" / "sample_corpus.json",
+        help="Путь к JSON-корпусу",
+    )
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=root / "out",
+        help="Каталог результатов",
+    )
+    parser.add_argument("--model", default="tfidf", help="tfidf|rubert|sbert")
+    parser.add_argument("--top_k", "--top-k", dest="top_k", type=int, default=5)
+    parser.add_argument(
+        "--tau",
+        "--threshold",
+        dest="tau",
+        type=float,
+        default=0.7,
+        help="Порог нормированного балла s=c/(c+0.03) для пар VU–TH",
+    )
+    parser.add_argument(
+        "--tau_triples",
+        type=float,
+        default=0.85,
+        help="Порог троек по тому же баллу s; задаёт vu-th/vu-tt/th-tt",
+    )
+    parser.add_argument("--theta-vu-th", type=float, default=None)
+    parser.add_argument("--theta-vu-tt", type=float, default=None)
+    parser.add_argument("--theta-th-tt", type=float, default=None)
+    parser.add_argument("--seed", type=int, default=42)
+    args = parser.parse_args(argv)
+
+    theta_vu_th = args.theta_vu_th if args.theta_vu_th is not None else args.tau_triples
+    theta_vu_tt = args.theta_vu_tt if args.theta_vu_tt is not None else args.tau_triples
+    theta_th_tt = args.theta_th_tt if args.theta_th_tt is not None else args.tau_triples
+
+    try:
+        corpus = load_corpus(args.data)
+        result = run_pipeline(
+            corpus,
+            top_k=args.top_k,
+            threshold=args.tau,
+            theta_vu_th=theta_vu_th,
+            theta_vu_tt=theta_vu_tt,
+            theta_th_tt=theta_th_tt,
+            model=args.model,
+            seed=args.seed,
+        )
+        export_results(result, args.out)
+    except (FileNotFoundError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
+        print(f"Ошибка: {exc}", file=sys.stderr)
+        return 1
+
+    m = result["metrics"]
+    print(f"Модель: {args.model}")
+    print(f"Троек Vul-Th-TT: {len(result['triples'])}")
+    print(
+        f"Accuracy={m['accuracy']:.3f}  Precision={m['precision']:.3f}  "
+        f"Recall={m['recall']:.3f}  F1={m['f1']:.3f}  MRR={m.get('mrr', 0):.3f}"
+    )
+    print(f"Результаты: {args.out.resolve()}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

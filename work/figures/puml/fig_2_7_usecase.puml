@@ -1,0 +1,54 @@
+@startuml fig_2_7_usecase
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #F7F9FC
+  BorderColor #334155
+  FontName Segoe UI
+}
+left to right direction
+title Рисунок 2.8 – UML-диаграмма вариантов использования прототипа
+
+actor "Специалист\nпо ИБ\n(GUI)" as Spec
+actor "Администратор" as Admin
+
+rectangle "Прототип VU–TT–TH" {
+  usecase "Войти\n(логин и пароль)" as UC0
+  usecase "Загрузить готовый\nкорпус / ScanOVAL" as UC1
+  usecase "Запустить\nсопоставление" as UC2
+  usecase "Просмотреть и\nвалидировать пары\nVU–TH / VU–TT–TH" as UC3
+  usecase "Сформировать\nотчёт / экспорт CSV" as UC4
+  usecase "Собрать корпус\nиз сырых БДУ" as UC8
+  usecase "Управлять\nучётными записями" as UC5
+  usecase "Настроить параметры\nмодели (τ, модель)" as UC6
+  usecase "Просмотреть\nжурнал аудита" as UC7
+}
+
+Spec --> UC0
+Spec --> UC1
+Spec --> UC2
+Spec --> UC3
+Spec --> UC4
+
+Admin --> UC0
+Admin --> UC8
+Admin --> UC5
+Admin --> UC6
+Admin --> UC7
+
+note right of UC0
+  Те же поля, что User
+  на рис. 2.7:
+  login, password_hash.
+  Дальше — по User.role
+end note
+
+note right of Admin
+  Совмещение ролей
+  одним человеком
+  допускается
+end note
+
+@enduml

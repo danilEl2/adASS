@@ -1,0 +1,72 @@
+@startuml fig_2_8_classes
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #F7F9FC
+  BorderColor #334155
+  FontName Segoe UI
+  FontSize 12
+}
+title Рисунок 2.9 – UML-диаграмма классов прототипа
+
+class DataLoader {
+  +load_corpus(path): Corpus
+  +load_bdu(thrlist, vulxml): Corpus
+}
+
+class TextPreprocessor {
+  +normalize(text): str
+  +tokenize(text): list
+  +lemmatize(tokens): list
+  +remove_stopwords(tokens): list
+}
+
+class Embedder {
+  +fit(texts)
+  +transform(texts): Matrix
+  +model_name: str
+}
+
+class Matcher {
+  +tau: float
+  +compare(A, B): Matches
+  +filter_by_threshold(matches): Matches
+}
+
+class MappingRepository {
+  +save(mappings)
+  +update_status(id, status)
+  +list_pending(): list
+}
+
+class ReportGenerator {
+  +to_csv(matches, path)
+  +to_markdown(summary, path)
+  +export_graphml(graph, path)
+}
+
+class Pipeline {
+  +run(corpus, tau): Result
+}
+
+DataLoader --> TextPreprocessor : texts >
+TextPreprocessor --> Embedder : cleaned >
+Embedder --> Matcher : vectors >
+Matcher --> MappingRepository : candidates >
+MappingRepository --> ReportGenerator : validated >
+Pipeline *-- DataLoader
+Pipeline *-- TextPreprocessor
+Pipeline *-- Embedder
+Pipeline *-- Matcher
+Pipeline *-- MappingRepository
+Pipeline *-- ReportGenerator
+
+note right of Embedder
+  TF-IDF (прототип ВКР);
+  замена векторизатора —
+  без смены остальных модулей
+end note
+
+@enduml

@@ -1,0 +1,17 @@
+# CLI + конвейер
+numpy>=1.24
+scikit-learn>=1.3
+networkx>=3.1
+openpyxl>=3.1
+# десктоп GUI (python -m gui.main)
+PySide6-Essentials>=6.6
+matplotlib>=3.7
+# опционально: HTML-экспорт графа во вкладке «Граф»
+# pyvis
+# опционально: целевой контур / лемматизация / прил.11 / БД
+# beautifulsoup4
+# pymystem3
+# torch
+# transformers
+# psycopg2-binary
+# pgvector

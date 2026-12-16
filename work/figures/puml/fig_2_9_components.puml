@@ -1,0 +1,48 @@
+@startuml fig_2_9_components
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam component {
+  BackgroundColor #F7F9FC
+  BorderColor #334155
+  FontName Segoe UI
+}
+skinparam database {
+  BackgroundColor #EEF2FF
+  BorderColor #334155
+}
+title Рисунок 2.10 – UML-диаграмма компонентов прототипа
+
+package "Подсистема представления" {
+  [DesktopUI\n(PySide6)] as DesktopUI
+  [CLI\n(src.cli)] as CLI
+}
+
+package "Подсистема сопоставления" {
+  [NLPipeline\nпредобработка +\nвекторизация TF-IDF] as NLP
+  [MatchingEngine\nτ, тройки, граф] as ME
+}
+
+package "Подсистема хранения" {
+  [JSON-корпус\ndata/*.json] as CORP
+  [Результаты\nout/] as OUT
+  [DBAdapter\nопционально] as DBA
+}
+
+DesktopUI --> NLP
+DesktopUI --> ME
+DesktopUI --> OUT
+CLI --> NLP
+CLI --> ME
+CLI --> OUT
+NLP --> ME : vectors
+ME --> OUT : mappings / graph
+CORP --> NLP
+DesktopUI --> DBA
+DBA ..> OUT : опция
+
+note bottom of DesktopUI
+  Прототип ВКР: DesktopUI + CLI;\nхранение — JSON / out/
+end note
+
+@enduml

@@ -1,0 +1,148 @@
+{
+  "generated_at": "2026-12-08T12:35:20Z",
+  "input_dir": "input",
+  "output_dir": "codes/extracted",
+  "documents": [
+    {
+      "source": "Analiticheskaya_chast.docx",
+      "source_path": "input\\vkr\\Analiticheskaya_chast.docx",
+      "md_name": "Analiticheskaya_chast.md",
+      "md_path": "codes/extracted/Analiticheskaya_chast.md",
+      "format": "docx",
+      "paragraphs": 177,
+      "tables": 0,
+      "chars": 82672
+    },
+    {
+      "source": "Analiticheskaya_chast_v3.docx",
+      "source_path": "input\\vkr\\Analiticheskaya_chast_v3.docx",
+      "md_name": "Analiticheskaya_chast_v3.md",
+      "md_path": "codes/extracted/Analiticheskaya_chast_v3.md",
+      "format": "docx",
+      "paragraphs": 177,
+      "tables": 0,
+      "chars": 82111
+    },
+    {
+      "source": "BZhD_Akhmadullina_BI-61.docx",
+      "source_path": "input\\vkr\\BZhD_Akhmadullina_BI-61.docx",
+      "md_name": "BZhD_Akhmadullina_BI-61.md",
+      "md_path": "codes/extracted/BZhD_Akhmadullina_BI-61.md",
+      "format": "docx",
+      "paragraphs": 112,
+      "tables": 1,
+      "chars": 31344
+    },
+    {
+      "source": "Chto_nuzhno_sdelat.docx",
+      "source_path": "input\\vkr\\Chto_nuzhno_sdelat.docx",
+      "md_name": "Chto_nuzhno_sdelat.md",
+      "md_path": "codes/extracted/Chto_nuzhno_sdelat.md",
+      "format": "docx",
+      "paragraphs": 147,
+      "tables": 0,
+      "chars": 15416
+    },
+    {
+      "source": "Dissertatsia_Kuchkarova_N_V.pdf",
+      "source_path": "input\\vkr\\Dissertatsia_Kuchkarova_N_V.pdf",
+      "md_name": "Dissertatsia_Kuchkarova_N_V.md",
+      "md_path": "codes/extracted/Dissertatsia_Kuchkarova_N_V.md",
+      "format": "pdf",
+      "pages": 183,
+      "pages_with_text": 183,
+      "chars": 294206
+    },
+    {
+      "source": "Eksperimentalnaya_chast.docx",
+      "source_path": "input\\vkr\\Eksperimentalnaya_chast.docx",
+      "md_name": "Eksperimentalnaya_chast.md",
+      "md_path": "codes/extracted/Eksperimentalnaya_chast.md",
+      "format": "docx",
+      "paragraphs": 51,
+      "tables": 9,
+      "chars": 13834
+    },
+    {
+      "source": "Experimentalnaya_chast.docx",
+      "source_path": "input\\vkr\\Experimentalnaya_chast.docx",
+      "md_name": "Experimentalnaya_chast.md",
+      "md_path": "codes/extracted/Experimentalnaya_chast.md",
+      "format": "docx",
+      "paragraphs": 51,
+      "tables": 9,
+      "chars": 13834
+    },
+    {
+      "source": "Konstruktorskaya_chast.docx",
+      "source_path": "input\\vkr\\Konstruktorskaya_chast.docx",
+      "md_name": "Konstruktorskaya_chast.md",
+      "md_path": "codes/extracted/Konstruktorskaya_chast.md",
+      "format": "docx",
+      "paragraphs": 87,
+      "tables": 3,
+      "chars": 27994
+    },
+    {
+      "source": "Konstruktorskaya_chast.docx",
+      "source_path": "input/13.12.2026/Konstruktorskaya_chast.docx",
+      "md_name": "Konstruktorskaya_chast_13.12.2026.md",
+      "md_path": "codes/extracted/Konstruktorskaya_chast_13.12.2026.md",
+      "format": "docx",
+      "paragraphs": 99,
+      "tables": 3,
+      "chars": 37174,
+      "note": "пакет 13.12.2026; прежняя выгрузка 08.12 — Konstruktorskaya_chast.md"
+    },
+    {
+      "source": "Org_-ek_chast_Akhmadullina_BI-61.docx",
+      "source_path": "input\\vkr\\Org_-ek_chast_Akhmadullina_BI-61.docx",
+      "md_name": "Org_-ek_chast_Akhmadullina_BI-61.md",
+      "md_path": "codes/extracted/Org_-ek_chast_Akhmadullina_BI-61.md",
+      "format": "docx",
+      "paragraphs": 125,
+      "tables": 6,
+      "chars": 25170
+    },
+    {
+      "source": "Predlagaemaya_struktura_VKR.docx",
+      "source_path": "input\\vkr\\Predlagaemaya_struktura_VKR.docx",
+      "md_name": "Predlagaemaya_struktura_VKR.md",
+      "md_path": "codes/extracted/Predlagaemaya_struktura_VKR.md",
+      "format": "docx",
+      "paragraphs": 328,
+      "tables": 0,
+      "chars": 34986
+    },
+    {
+      "source": "Tema_VKR.docx",
+      "source_path": "input\\vkr\\Tema_VKR.docx",
+      "md_name": "Tema_VKR.md",
+      "md_path": "codes/extracted/Tema_VKR.md",
+      "format": "docx",
+      "paragraphs": 5,
+      "tables": 0,
+      "chars": 367
+    },
+    {
+      "source": "Что нужно сделать.docx",
+      "source_path": "input\\vkr\\Что нужно сделать.docx",
+      "md_name": "Что_нужно_сделать.md",
+      "md_path": "codes/extracted/Что_нужно_сделать.md",
+      "format": "docx",
+      "paragraphs": 147,
+      "tables": 0,
+      "chars": 15416
+    },
+    {
+      "source": "Экспериментальная часть.docx",
+      "source_path": "input\\vkr\\Экспериментальная часть.docx",
+      "md_name": "Экспериментальная_часть.md",
+      "md_path": "codes/extracted/Экспериментальная_часть.md",
+      "format": "docx",
+      "paragraphs": 51,
+      "tables": 9,
+      "chars": 13834
+    }
+  ]
+}

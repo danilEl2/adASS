@@ -1,0 +1,114 @@
+@startuml fig_2_6_erd
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam class {
+  BackgroundColor #F7F9FC
+  BorderColor #334155
+  FontName Segoe UI
+  FontSize 12
+}
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+title Рисунок 2.7 – ERD-диаграмма информационной модели прототипа
+
+entity "Threat\n(Угроза)" as Threat {
+  * id : varchar <<PK>>
+  --
+  name : text
+  description : text
+  raw_text : text
+  category : varchar
+  embedding : vector(768)
+}
+
+entity "Vulnerability\n(Уязвимость)" as Vulnerability {
+  * id : varchar <<PK>>
+  --
+  name : text
+  description : text
+  raw_text : text
+  cvss_score : numeric
+  affected_software : text
+  embedding : vector(768)
+}
+
+entity "Tactic\n(Тактика)" as Tactic {
+  * id : varchar <<PK>>
+  --
+  name : text
+  description : text
+  embedding : vector(768)
+}
+
+entity "Technique\n(Техника)" as Technique {
+  * id : varchar <<PK>>
+  --
+  * tactic_id : varchar <<FK>>
+  name : text
+  description : text
+  embedding : vector(768)
+}
+
+entity "Mapping\n(Сопоставление)" as Mapping {
+  * id : bigserial <<PK>>
+  --
+  * vuln_id : varchar <<FK>>
+  * threat_id : varchar <<FK>>
+  technique_id : varchar <<FK>>
+  similarity : numeric
+  status : varchar
+  created_at : timestamptz
+}
+
+entity "Violator\n(Нарушитель)" as Violator {
+  * id : varchar <<PK>>
+  --
+  type : varchar
+  description : text
+}
+
+entity "ImpactObject\n(Объект воздействия)" as ImpactObject {
+  * id : varchar <<PK>>
+  --
+  name : text
+  type : varchar
+  criticality : varchar
+}
+
+entity "Scenario\n(Сценарий)" as Scenario {
+  * id : bigserial <<PK>>
+  --
+  * violator_id : varchar <<FK>>
+  * object_id : varchar <<FK>>
+  * threat_id : varchar <<FK>>
+  description : text
+}
+
+entity "User\n(Пользователь)" as User {
+  * id : bigserial <<PK>>
+  --
+  login : varchar
+  role : varchar
+  password_hash : varchar
+}
+
+entity "AuditLog\n(Журнал аудита)" as AuditLog {
+  * id : bigserial <<PK>>
+  --
+  * user_id : bigint <<FK>>
+  action : varchar
+  entity_type : varchar
+  entity_id : varchar
+  timestamp : timestamptz
+}
+
+Threat ||--o{ Mapping
+Vulnerability ||--o{ Mapping
+Technique ||--o{ Mapping
+Tactic ||--o{ Technique
+Violator ||--o{ Scenario
+ImpactObject ||--o{ Scenario
+Threat ||--o{ Scenario
+User ||--o{ AuditLog
+
+@enduml

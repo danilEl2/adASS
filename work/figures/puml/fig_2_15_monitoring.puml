@@ -1,0 +1,27 @@
+@startuml fig_2_15_monitoring
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor #F7F9FC
+  BorderColor #334155
+  FontName Segoe UI
+}
+title Рисунок 2.17 – Контур интеграции модуля в цикл непрерывного мониторинга
+
+start
+:1. Инвентаризация / сканирование\nсегмента → перечень VU;
+:2. Синхронизация локальных\nвыгрузок БДУ ФСТЭК;
+:3. Автоматическое сопоставление\n(τ ≈ 0,7; тройки 0,85–0,90);
+:4. Экспертная валидация\nв десктопном UI (PySide6);\nстатус в Mapping;
+:5. Фиксация результата:\nCSV → модель угроз, задачи по срокам;
+:6. Повтор цикла при смене ПО\n/ обновлении БДУ;
+stop
+
+note right
+  Согласовано с Методикой ФСТЭК
+  от 05.02.2021 и приказами
+  № 117, № 239
+end note
+
+@enduml

@@ -1,0 +1,59 @@
+@startuml fig_2_5_architecture
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam component {
+  BackgroundColor #F7F9FC
+  BorderColor #334155
+  FontName Segoe UI
+}
+skinparam database {
+  BackgroundColor #EEF2FF
+  BorderColor #334155
+}
+skinparam package {
+  BackgroundColor #FFFBEB
+  BorderColor #334155
+  FontName Segoe UI
+}
+title Рисунок 2.5 – Структурно-функциональная организация прототипа программного модуля
+
+package "Подсистема представления" {
+  [DesktopUI\n(PySide6)] as UI
+  [CLI\n(src.cli)] as CLI
+}
+
+package "Подсистема сопоставления" {
+  [Сбор / загрузка\nБДУ] as Load
+  [Предобработка] as Prep
+  [Векторизация\nTF-IDF] as Emb
+  [Сопоставление\nτ, top-k] as Match
+  [Граф сценария\nVU–TT–TH] as Graph
+}
+
+package "Подсистема хранения" {
+  [JSON-корпус\ndata/*.json] as CORP
+  [Результаты\nout/] as OUT
+}
+
+UI --> Load
+UI --> Match
+UI --> Graph
+UI --> OUT
+CLI --> Load
+CLI --> Match
+CLI --> Graph
+Load --> Prep
+Prep --> Emb
+Emb --> Match
+Match --> Graph
+Match --> OUT
+Graph --> OUT
+Load --> CORP
+CORP --> Prep
+
+note bottom of UI
+  Прототип ВКР: DesktopUI + CLI;\nхранение — JSON / out/
+end note
+
+@enduml

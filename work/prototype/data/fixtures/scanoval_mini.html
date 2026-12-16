@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="utf-8" />
+    <title>Отчет по найденным уязвимостям (фикстура ScanOVAL)</title>
+    <!-- Мини-фикстура для регрессии парсера (S7): 2 BDU + 1 дубль, не полный отчёт. -->
+</head>
+<body>
+    <div class="header">
+        <div class="reportNameContainer"><div class="middle"><div class="reportName">ScanOVAL fixture</div></div></div>
+    </div>
+
+    <div class="reportInfo">
+        <table class="reportInfo">
+            <tr>
+                <td class="key">№ отчета</td>
+                <td class="value">aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee</td>
+            </tr>
+            <tr>
+                <td class="key">№ сканирования</td>
+                <td class="value">11111111-2222-3333-4444-555555555555</td>
+            </tr>
+            <tr>
+                <td class="key">Профиль</td>
+                <td class="value">Уязвимости</td>
+            </tr>
+            <tr>
+                <td class="key">Начало/завершение сканирования</td>
+                <td class="value">16.11.2026 23:48:25 / 17.11.2026 0:00:00</td>
+            </tr>
+            <tr>
+                <td class="key">Формирование отчета</td>
+                <td class="value">17.11.2026 0:00:30</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="reportStat">
+        <table class="statTable">
+            <thead>
+                <tr>
+                    <th>Уровень опасности</th>
+                    <th>Найдено</th>
+                    <th>Всего</th>
+                </tr>
+            </thead>
+            <tr>
+                <td class='key'><div style='background-color: #89171A;'>Критический<div></td>
+                <td>1</td>
+                <td>10</td>
+            </tr>
+            <tr>
+                <td class='key'><div style='background-color: #CC0000;'>Высокий<div></td>
+                <td>1</td>
+                <td>10</td>
+            </tr>
+            <tr>
+                <td class='key'><div style='background-color: #F5770F;'>Средний<div></td>
+                <td>0</td>
+                <td>10</td>
+            </tr>
+            <tr>
+                <td class='key'><div style='background-color: #00705C;'>Низкий<div></td>
+                <td>0</td>
+                <td>10</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="vulnerabilities">
+        <div class="vulnerabTitle">Список уязвимостей</div>
+        <table class="vulnerabilitiesTbl">
+            <thead>
+                <tr>
+                    <td class="bduidHead">Идентификатор</td>
+                    <td class="riskHead">Уровень</td>
+                    <td class="descrHead">Описание</td>
+                </tr>
+            </thead>
+            <tr class="even">
+                <td class="bdu">BDU:2025-00362</td>
+                <td class="risk riskTextColor">
+                    <div style='background-color: #89171A; '>Критический</div>
+                </td>
+                <td class="desc">Уязвимость удаленного выполнения кода в Visual Studio.</td>
+            </tr>
+            <tr>
+                <td class="fileslist prods" colspan="2">cpe:/a:microsoft:visual_studio:2022</td>
+                <td class="desc fileslist">HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Uninstall\75baee1a!DisplayVersion:17.12.0</td>
+            </tr>
+            <tr>
+                <td class="bdu">BDU:2025-03738</td>
+                <td class="risk riskTextColor">
+                    <div style='background-color: #CC0000; '>Высокий</div>
+                </td>
+                <td class="desc">Уязвимость в WinRAR до 7.11 позволяет обойти функцию Mark of the Web при открытии символической ссылки.</td>
+            </tr>
+            <tr class="even">
+                <td class="fileslist prods" colspan="2">cpe:/a:rarlab:winrar</td>
+                <td class="desc fileslist">C:\Program Files\WinRAR\WinRAR.exe (6.22.0.0)</td>
+            </tr>
+            <!-- Дубль того же BDU с другим CPE — для проверки дедупа -->
+            <tr>
+                <td class="bdu">BDU:2025-00362</td>
+                <td class="risk riskTextColor">
+                    <div style='background-color: #89171A; '>Критический</div>
+                </td>
+                <td class="desc">Уязвимость удаленного выполнения кода в Visual Studio.</td>
+            </tr>
+            <tr class="even">
+                <td class="fileslist prods" colspan="2">cpe:/a:microsoft:visual_studio:2019</td>
+                <td class="desc fileslist">C:\Program Files (x86)\Microsoft Visual Studio\2019\Professional</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="vulnerabilitiesList">
+        <div class="vulnListTitle">Карточки уязвимостей</div>
+        <table>
+            <tr>
+                <td class="font10pt title key">BDU:2025-00362</td>
+                <td class="font10pt bold value valueMargin">Уязвимость удаленного выполнения кода в Visual Studio (BDU:2025-00362)</td>
+            </tr>
+            <tr>
+                <td class="title key">Описание уязвимости</td>
+                <td class="valueMargin"></td>
+            </tr>
+            <tr>
+                <td colspan="2">Уязвимость удаленного выполнения кода в Visual Studio.</td>
+            </tr>
+            <tr>
+                <td class="title key">Возможные меры по устранению уязвимости</td>
+                <td class="valueMargin"></td>
+            </tr>
+            <tr>
+                <td colspan="2">Установить обновление безопасности Visual Studio.</td>
+            </tr>
+            <tr>
+                <td class="title key">Ссылки на источники</td>
+                <td class="valueMargin"></td>
+            </tr>
+            <tr>
+                <td colspan="2" style='padding-bottom: 30px;'>
+                    <div class='ref_id'>BDU:2025-00362 (FSTEC)</div>
+                    <div class='ref_ref'><a href="https://bdu.fstec.ru/vul/2025-00362">https://bdu.fstec.ru/vul/2025-00362</a></div>
+                    <div class='ref_id'>CVE-2025-21178 (CVE)</div>
+                    <div class='ref_ref'><a href="https://www.cve.org/CVERecord?id=CVE-2025-21178">https://www.cve.org/CVERecord?id=CVE-2025-21178</a></div>
+                </td>
+            </tr>
+            <tr>
+                <td class="font10pt title key">BDU:2025-03738</td>
+                <td class="font10pt bold value valueMargin">Уязвимость обхода Mark of the Web в WinRAR (BDU:2025-03738)</td>
+            </tr>
+            <tr>
+                <td class="title key">Описание уязвимости</td>
+                <td class="valueMargin"></td>
+            </tr>
+            <tr>
+                <td colspan="2">Уязвимость в WinRAR до 7.11 позволяет обойти функцию Mark of the Web при открытии символической ссылки.</td>
+            </tr>
+            <tr>
+                <td class="title key">Возможные меры по устранению уязвимости</td>
+                <td class="valueMargin"></td>
+            </tr>
+            <tr>
+                <td colspan="2">Обновить WinRAR до версии 7.11 или новее.</td>
+            </tr>
+            <tr>
+                <td class="title key">Ссылки на источники</td>
+                <td class="valueMargin"></td>
+            </tr>
+            <tr>
+                <td colspan="2" style='padding-bottom: 30px;'>
+                    <div class='ref_id'>BDU:2025-03738 (FSTEC)</div>
+                    <div class='ref_ref'><a href="https://bdu.fstec.ru/vul/2025-03738">https://bdu.fstec.ru/vul/2025-03738</a></div>
+                    <div class='ref_id'>CVE-2025-31334 (CVE)</div>
+                    <div class='ref_ref'><a href="https://www.cve.org/CVERecord?id=CVE-2025-31334">https://www.cve.org/CVERecord?id=CVE-2025-31334</a></div>
+                </td>
+            </tr>
+        </table>
+    </div>
+</body>
+</html>

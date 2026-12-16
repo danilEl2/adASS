@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "users": [
+    {
+      "id": "admin",
+      "login": "admin",
+      "display_name": "Администратор",
+      "roles": [
+        "admin",
+        "specialist"
+      ],
+      "salt": "3705b018b94ff906c2a0e7954b768013",
+      "password_hash": "de95cdfc9a879742e6d57ddbfe9472378b438bb290d802583de4040b3de7675c",
+      "algo": "pbkdf2_sha256",
+      "iterations": 120000
+    },
+    {
+      "id": "specialist",
+      "login": "specialist",
+      "display_name": "Специалист по ИБ",
+      "roles": [
+        "specialist"
+      ],
+      "salt": "2c9d2670bfa075c308a1fc12be6efc69",
+      "password_hash": "1a111b27b2c04aeb9b4777c3b152b903aebe8cf3367aa44521f1caae916ccb6d",
+      "algo": "pbkdf2_sha256",
+      "iterations": 120000
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Мини-фикстура vulxml для C3 / negative_tests (не полный дамп БДУ). -->
+<vulnerabilities>
+  <vul>
+    <identifier>BDU:2099-00001</identifier>
+    <name>Тестовая уязвимость маршрутизатора (фикстура C3)</name>
+    <description>
+      Тестовое описание уязвимости сетевого оборудования для офлайн-проверки
+      конвертера vulxml → VU. Содержит ключевые слова: маршрутизатор, Cisco, NGN.
+    </description>
+    <cwes>
+      <cwe>
+        <identifier>CWE-79</identifier>
+        <name>XSS (фикстура)</name>
+      </cwe>
+    </cwes>
+    <identifiers>
+      <identifier type="CVE">CVE-2099-0001</identifier>
+    </identifiers>
+    <vul_state>Опубликована</vul_state>
+  </vul>
+  <vul>
+    <identifier>BDU:2099-00002</identifier>
+    <name>Тестовая уязвимость SoftX / АТС (фикстура C3)</name>
+    <description>
+      Вторая запись фикстуры: телеком, SoftX3000, удалённое выполнение кода.
+    </description>
+    <identifiers>
+      <identifier type="CVE">CVE-2099-0002</identifier>
+    </identifiers>
+    <vul_state>Опубликована</vul_state>
+  </vul>
+</vulnerabilities>

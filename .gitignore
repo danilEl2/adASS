@@ -1,17 +1,31 @@
-# Ignore everything by default
+# Ignore everything by default (localdocs/, input/, .cursor/ stay untracked)
 *
 
 # Keep this file
 !.gitignore
 
-# Tracked project folder
+# Tracked project folders (negation required after *)
+!codes/
+!codes/**
 !work/
 !work/**
 
-# Safety: never track secrets even if placed under work/
+# Safety: never track secrets
 secret.txt
 **/secret.txt
 .env
 .env.*
 *.pem
 *.key
+
+# Local/runtime artifacts under tracked folders
+codes/**/__pycache__/
+codes/**/*.pyc
+work/**/__pycache__/
+work/**/*.pyc
+work/prototype/out/
+work/prototype/out/**
+work/prototype/.venv/
+work/prototype/.venv/**
+# CocoIndex Code (ccc)
+/.cocoindex_code/

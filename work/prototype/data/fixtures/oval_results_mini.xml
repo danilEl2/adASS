@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Мини-фикстура OVAL Results для C6 (как Temp ScanOVAL / OpenSCAP). -->
+<oval_results xmlns="http://oval.mitre.org/XMLSchema/oval-results-5"
+              xmlns:oval="http://oval.mitre.org/XMLSchema/oval-common-5"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <generator>
+    <oval:product_name>СВУ fixture results</oval:product_name>
+    <oval:schema_version>5.11</oval:schema_version>
+    <oval:timestamp>2099-01-02T00:00:00</oval:timestamp>
+  </generator>
+  <directives/>
+  <oval_definitions xmlns="http://oval.mitre.org/XMLSchema/oval-definitions-5">
+    <definitions>
+      <definition id="oval:ru.fstec.bdu:def:2099-20001" version="1" class="vulnerability">
+        <metadata>
+          <title>BDU:2099-20001 Cisco IOS (фикстура results)</title>
+          <reference source="BDU" ref_id="BDU:2099-20001"/>
+          <reference source="CVE" ref_id="CVE-2099-2001"/>
+          <description>
+            Обнаружена на хосте (result=true): уязвимость сетевого оборудования Cisco.
+          </description>
+          <advisory>
+            <severity>High</severity>
+          </advisory>
+        </metadata>
+      </definition>
+      <definition id="oval:ru.fstec.bdu:def:2099-20002" version="1" class="vulnerability">
+        <metadata>
+          <title>BDU:2099-20002 Не обнаружена (фикстура)</title>
+          <reference source="BDU" ref_id="BDU:2099-20002"/>
+          <description>result=false — по умолчанию не должна попасть в VU.</description>
+        </metadata>
+      </definition>
+    </definitions>
+  </oval_definitions>
+  <results>
+    <system>
+      <definitions>
+        <definition definition_id="oval:ru.fstec.bdu:def:2099-20001" result="true" version="1"/>
+        <definition definition_id="oval:ru.fstec.bdu:def:2099-20002" result="false" version="1"/>
+      </definitions>
+    </system>
+  </results>
+</oval_results>
