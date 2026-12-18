@@ -118,16 +118,20 @@ python -m gui.main
 python -m src.cli --data data/sample_corpus.json --out out --model tfidf --tau 0.0 --top_k 5 --tau_triples 0.02
 ```
 
+`--tau 0.0` и `--tau_triples 0.02` — значения по умолчанию (CLI и вкладки «Сопоставление» и «Граф»).
+
 Ожидаемые ориентиры на демо-корпусе (TF-IDF):
 
 | Метрика | Ориентир |
 | --- | ---: |
-| Accuracy | ≈ 0,87 |
-| Precision | ≈ 0,50 |
-| Recall | ≈ 0,75 |
-| F1 | ≈ 0,60 |
-| Тройки | 14 |
-| Граф | 14 вершин / 26 рёбер |
+| Accuracy | 0,900 |
+| Precision | 0,583 |
+| Recall | 0,875 |
+| F1 | 0,700 |
+| Тройки | 107 |
+| Граф | 21 вершина / 93 ребра |
+
+Ориентир снят на текущем `data/sample_corpus.json` (6 VU, 10 TH, 5 TT). Порог сравнивается с баллом s = c / (c + 0,03). При пороге троек 0,85 на этой шкале троек 0.
 
 Сравните выдачу с `expert_links` в `data/sample_corpus.json` и сводкой `out/summary.md`.
 

@@ -7,7 +7,7 @@ from typing import Dict, Iterable, List, Sequence, Tuple
 
 import networkx as nx
 
-from .similarity import RankedMatch
+from .similarity import DEFAULT_TAU_TRIPLES, RankedMatch
 
 
 KIND_TRIPLE = "triple"
@@ -55,9 +55,9 @@ def find_triples(
     vu_th: Sequence[RankedMatch],
     vu_tt: Sequence[RankedMatch],
     th_tt: Sequence[RankedMatch],
-    theta_vu_th: float = 0.05,
-    theta_vu_tt: float = 0.04,
-    theta_th_tt: float = 0.04,
+    theta_vu_th: float = DEFAULT_TAU_TRIPLES,
+    theta_vu_tt: float = DEFAULT_TAU_TRIPLES,
+    theta_th_tt: float = DEFAULT_TAU_TRIPLES,
 ) -> List[Triple]:
     """
     Правило троек Vul–Th–TT: все три парные близости не ниже порогов.

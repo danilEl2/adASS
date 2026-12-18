@@ -16,6 +16,8 @@ import numpy as np
 from .fstec_ids import apply_fstec_tactic_ids
 from .graph_builder import build_graph, link_pairs
 from .similarity import (
+    DEFAULT_TAU,
+    DEFAULT_TAU_TRIPLES,
     SCORE_BETA,
     RankedMatch,
     build_relation_matrix,
@@ -45,10 +47,10 @@ def load_corpus(path: Path) -> Dict[str, Any]:
 def run_pipeline(
     corpus: Dict[str, Any],
     top_k: int = 5,
-    threshold: float = 0.7,
-    theta_vu_th: float = 0.85,
-    theta_vu_tt: float = 0.85,
-    theta_th_tt: float = 0.85,
+    threshold: float = DEFAULT_TAU,
+    theta_vu_th: float = DEFAULT_TAU_TRIPLES,
+    theta_vu_tt: float = DEFAULT_TAU_TRIPLES,
+    theta_th_tt: float = DEFAULT_TAU_TRIPLES,
     model: str = "tfidf",
     seed: int = 42,
 ) -> Dict[str, Any]:

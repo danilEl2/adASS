@@ -1,4 +1,4 @@
-"""Общее состояние приложения (данные в памяти + параметры модели/порога)."""
+"""Общее состояние приложения (данные в памяти, модель векторизации и порог τ)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from typing import Any, Protocol
 
 from src.audit_log import AuditLog
 from src.auth_store import ROLE_ADMIN, UserAccount
+from src.similarity import DEFAULT_TAU, DEFAULT_TAU_TRIPLES
 
 
 class _DBAdapterProto(Protocol):
@@ -61,8 +62,8 @@ class AppState:
     out_dir: Path | None = None
 
     model: str = "tfidf"
-    tau: float = 0.7
-    tau_triples: float = 0.85
+    tau: float = DEFAULT_TAU
+    tau_triples: float = DEFAULT_TAU_TRIPLES
     top_k: int = 5
 
     pipeline_result: dict[str, Any] | None = None

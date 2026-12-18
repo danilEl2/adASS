@@ -18,6 +18,7 @@ def main(argv: list[str] | None = None) -> int:
     ensure_runtime(install=True)
 
     from .pipeline import export_results, load_corpus, run_pipeline
+    from .similarity import DEFAULT_TAU, DEFAULT_TAU_TRIPLES
 
     parser = argparse.ArgumentParser(
         description="Прототип автоматизированного сопоставления VU–TT–TH (Text Mining)"
@@ -42,14 +43,14 @@ def main(argv: list[str] | None = None) -> int:
         "--threshold",
         dest="tau",
         type=float,
-        default=0.7,
-        help="Порог нормированного балла s=c/(c+0.03) для пар VU–TH",
+        default=DEFAULT_TAU,
+        help="Порог нормированного балла s=c/(c+0.03) для пар VU–TH (по умолчанию 0)",
     )
     parser.add_argument(
         "--tau_triples",
         type=float,
-        default=0.85,
-        help="Порог троек по тому же баллу s; задаёт vu-th/vu-tt/th-tt",
+        default=DEFAULT_TAU_TRIPLES,
+        help="Порог троек по тому же баллу s; задаёт vu-th, vu-tt и th-tt (по умолчанию 0.02)",
     )
     parser.add_argument("--theta-vu-th", type=float, default=None)
     parser.add_argument("--theta-vu-tt", type=float, default=None)

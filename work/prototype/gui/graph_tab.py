@@ -306,7 +306,10 @@ class GraphTab(QWidget):
         self.tau_spin.setToolTip(
             "Порог троек по нормированному баллу s = c / (c + 0,03), "
             "где c — сырой косинус TF-IDF. "
-            "Порог 0,85 соответствует сырому косинусу около 0,17. "
+            "По умолчанию 0,02: этот порог применяется ко всем трём рёбрам "
+            "и к чекбоксу «только вершины, входящие в тройки». "
+            "Значение 0,85 соответствует сырому косинусу около 0,17 "
+            "и на демонстрационном корпусе не оставляет троек. "
             "Изменение доступно учётке администратора."
         )
         top.addWidget(self.tau_spin)
@@ -345,9 +348,8 @@ class GraphTab(QWidget):
         self.weight_slider.setSingleStep(1)
         self.weight_slider.setPageStep(5)
         self.weight_slider.setToolTip(
-            "Скрывает рёбра легче заданного веса. "
-            "На большом корпусе для троек удобно 0,85; "
-            "на демонстрационном TF-IDF веса заметно ниже."
+            "Скрывает рёбра легче заданного веса (тот же балл s, что и порог τ). "
+            "На демонстрационном TF-IDF оставьте 0,00: порог 0,85 убирает рёбра троек."
         )
         self.weight_slider.valueChanged.connect(self._on_view_filter_changed)
         weight_row.addWidget(self.weight_slider, stretch=1)
@@ -377,7 +379,9 @@ class GraphTab(QWidget):
         kind_row.addWidget(self.status_combo)
         self.only_triples = QCheckBox("Только вершины, входящие в тройки")
         self.only_triples.setToolTip(
-            "Скрывает висячие вершины, которые не входят ни в одну тройку VU–TT–TH."
+            "Оставляет вершины троек, построенных при текущем пороге τ "
+            "(то же значение, что уходит в поиск троек). "
+            "Связи «ниже порога» скрываются."
         )
         self.only_triples.toggled.connect(self._on_view_filter_changed)
         kind_row.addWidget(self.only_triples)

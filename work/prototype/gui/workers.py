@@ -20,6 +20,7 @@ from src.converters.scanoval import (
 )
 from src.graph_builder import build_graph, link_pairs
 from src.pipeline import export_results, load_corpus, run_pipeline
+from src.similarity import DEFAULT_TAU, DEFAULT_TAU_TRIPLES
 
 
 class WorkerSignals(QObject):
@@ -93,8 +94,8 @@ class PipelineWorker(BaseWorker):
         self,
         path: Path,
         model: str = "tfidf",
-        tau: float = 0.7,
-        tau_triples: float = 0.85,
+        tau: float = DEFAULT_TAU,
+        tau_triples: float = DEFAULT_TAU_TRIPLES,
         top_k: int = 5,
         out_dir: Path | None = None,
         export: bool = True,
@@ -258,8 +259,8 @@ class CorpusPipelineWorker(BaseWorker):
         self,
         corpus: dict[str, Any],
         model: str = "tfidf",
-        tau: float = 0.7,
-        tau_triples: float = 0.85,
+        tau: float = DEFAULT_TAU,
+        tau_triples: float = DEFAULT_TAU_TRIPLES,
         top_k: int = 5,
         out_dir: Path | None = None,
         export: bool = True,
@@ -595,7 +596,7 @@ class GraphRebuildWorker(BaseWorker):
         matches_vu_th: list[Any],
         matches_vu_tt: list[Any],
         matches_th_tt: list[Any],
-        tau_triples: float = 0.85,
+        tau_triples: float = DEFAULT_TAU_TRIPLES,
         scores_vu_tt: dict | None = None,
         scores_th_tt: dict | None = None,
         parent: QObject | None = None,
