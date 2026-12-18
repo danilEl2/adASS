@@ -55,6 +55,7 @@ python ensure_env.py
 | `networkx` | граф G', GraphML |
 | `matplotlib` | отрисовка графа во вкладке и PNG-экспорт |
 | `numpy`, `scikit-learn` | TF-IDF / косинус (конвейер) |
+| `pymorphy3` | лемматизация русских описаний перед TF-IDF |
 | `openpyxl` | импортёр БДУ (XLSX), не обязателен для GUI-демо |
 
 Опционально (HTML-экспорт графа через pyvis):

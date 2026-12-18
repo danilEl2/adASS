@@ -64,21 +64,57 @@ def tokenize(text: str) -> List[str]:
     return [t for t in normalize(text).split() if t]
 
 
-def lemmatize(tokens: Sequence[str]) -> List[str]:
-    """Лемматизация.
+_MORPH = None
+_MORPH_TRIED = False
 
-    В демо без тяжёлых зависимостей возвращает токены как есть.
-    При наличии pymystem3 / spaCy можно заменить реализацию.
-    """
+
+def _morph_analyzer():
+    """Один MorphAnalyzer на процесс. Без пакета — None, токены не меняются."""
+    global _MORPH, _MORPH_TRIED
+    if _MORPH_TRIED:
+        return _MORPH
+    _MORPH_TRIED = True
     try:
-        from pymystem3 import Mystem  # type: ignore
+        import pymorphy3
 
-        m = Mystem()
-        joined = " ".join(tokens)
-        lemmas = [x for x in m.lemmatize(joined) if x.strip() and x.strip() != "\n"]
-        return lemmas if lemmas else list(tokens)
-    except Exception:  # noqa: BLE001 — демо допускает fallback
+        _MORPH = pymorphy3.MorphAnalyzer()
+    except Exception:  # noqa: BLE001 — демо живёт и без словаря
+        _MORPH = None
+    return _MORPH
+
+
+def _needs_lemma(token: str) -> bool:
+    """Русское слово. Идентификаторы CVE/BDU и латиница с цифрами остаются как есть."""
+    if _TECH_RE.fullmatch(token):
+        return False
+    if any(ch.isdigit() for ch in token):
+        return False
+    return any("а" <= ch <= "я" or ch == "ё" for ch in token)
+
+
+def lemmatize(tokens: Sequence[str]) -> List[str]:
+    """Лемматизация словарём pymorphy3 (OpenCorpora, офлайн).
+
+    Анализатор создаётся один раз. Если пакет не установлен, токены
+    возвращаются без изменений.
+    """
+    morph = _morph_analyzer()
+    if morph is None:
         return list(tokens)
+    out: List[str] = []
+    for token in tokens:
+        if not _needs_lemma(token):
+            out.append(token)
+            continue
+        # Точка конца предложения не входит в слово: «доступ.» → «доступ».
+        # Внутренние точки не встречаются: токены с цифрами (версии) сюда не попадают.
+        core = token.strip(".")
+        if not core or not _needs_lemma(core):
+            out.append(token)
+            continue
+        parsed = morph.parse(core)
+        out.append(parsed[0].normal_form if parsed else token)
+    return out
 
 
 def remove_stopwords(
