@@ -6,6 +6,8 @@
 Пишет:
   work/figures/gui-screenshots/00…04_*.png
   work/figures/png/fig_2_12_ui_load_empty.png и fig_2_11…14_ui_*.png
+
+Прогон как в гл. 3 (18.12): sample_corpus, TF-IDF, τ пар = 0, τ троек = 0,02.
 """
 
 from __future__ import annotations
@@ -78,8 +80,12 @@ def main() -> int:
     state = AppState(out_dir=out_dir, current_user=user, audit=audit)
     state.model = "tfidf"
     state.tau = 0.0
+    # Тот же порог троек, что в контрольном прогоне гл. 3 (не дефолт GUI 0,85).
+    state.tau_triples = 0.02
 
     window = MainWindow(state)
+    # Выше дефолта 1100×700: на вкладке «Граф» добавлена панель фильтров.
+    window.resize(1280, 860)
     window.show()
     window.raise_()
     window.activateWindow()
@@ -107,6 +113,7 @@ def main() -> int:
         state.pipeline_result = result
         state.model = "tfidf"
         state.tau = 0.0
+        state.tau_triples = 0.02
         state.processed_count = len(corpus.get("vulnerabilities") or [])
         state.match_statuses.clear()
         for match in result.get("matches_vu_th") or []:
@@ -144,7 +151,7 @@ def main() -> int:
 
         status_for = {
             0: window.load_tab.progress_label.text(),
-            1: "Подтверждено: 0 · Отклонено: 0 · Ожидает: 30",
+            1: window.match_tab.status_label.text(),
             3: window.graph_tab.summary.text(),
         }
         for idx, shot_name, fig_name in loaded:
@@ -152,18 +159,31 @@ def main() -> int:
             app.processEvents()
             if idx == 2:
                 window.report_tab.refresh()
+            if idx == 1 and window.match_tab.vu_table.rowCount() > 0:
+                window.match_tab.vu_table.selectRow(0)
+                window.match_tab.candidates.resizeRowsToContents()
+                for _ in range(6):
+                    app.processEvents()
             if idx == 3:
                 window.graph_tab.refresh()
+                canvas = window.graph_tab._canvas
+                if canvas is not None:
+                    canvas.draw()
                 status_for[3] = window.graph_tab.summary.text()
-                for _ in range(12):
+                for _ in range(16):
                     app.processEvents()
             if idx in status_for:
                 window.statusBar().showMessage(status_for[idx])
             app.processEvents()
             _save(window.grab(), shot_name, fig_name)
+            print(
+                f"tab {idx}: status={window.statusBar().currentMessage()!r}; "
+                f"match={window.match_tab.status_label.text()!r}; "
+                f"graph={window.graph_tab.summary.text()!r}"
+            )
         index = SHOTS / "INDEX.md"
         index.write_text(
-            "# Скриншоты GUI СВУ (13.12.2026)\n\n"
+            "# Скриншоты GUI СВУ (18.12.2026)\n\n"
             "Источник: демо-корпус `sample_corpus.json`, модель TF-IDF.\n"
             "Идентификаторы тактик/техник — Приложение 11 ФСТЭК (`T2.3`, `T6.1`, `T9.2`).\n"
             "Снято: Qt `QWidget.grab()` под учёткой **specialist** (после входа; "

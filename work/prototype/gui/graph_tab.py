@@ -7,6 +7,8 @@ from pathlib import Path
 import networkx as nx
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
     QDoubleSpinBox,
     QFileDialog,
     QGroupBox,
@@ -14,6 +16,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QMessageBox,
     QPushButton,
+    QSlider,
     QVBoxLayout,
     QWidget,
 )
@@ -51,7 +54,8 @@ def _draw_graph_figure(graph: nx.Graph):
         ax.text(
             0.5,
             0.5,
-            "Нет вершин при текущем пороге τ.\nУменьшите τ и нажмите «Построить».",
+            "Нет вершин при текущем пороге τ и фильтрах.\n"
+            "Уменьшите τ, снимите часть фильтров или нажмите «Построить».",
             ha="center",
             va="center",
             transform=ax.transAxes,
@@ -144,6 +148,98 @@ def _draw_graph_figure(graph: nx.Graph):
     ax.legend(handles=legend_handles, loc="lower left", framealpha=0.92, fontsize=8)
     fig.tight_layout()
     return fig
+
+
+def _kind_group(kind: str) -> str | None:
+    key = (kind or "").lower()
+    if key in {"vulnerability", "vu"}:
+        return "VU"
+    if key in {"tactic", "tt"}:
+        return "TT"
+    if key in {"threat", "th"}:
+        return "TH"
+    return None
+
+
+def filter_scenario_graph(
+    graph: nx.Graph,
+    *,
+    min_weight: float,
+    show_vu: bool,
+    show_tt: bool,
+    show_th: bool,
+    status: str | None,
+    only_in_triples: bool,
+    triples: list,
+    statuses: dict[tuple[str, str], str],
+) -> nx.Graph:
+    """Вид графа: вес ребра, типы вершин, статус пары VU–TH, только тройки."""
+    allowed = set()
+    if show_vu:
+        allowed.add("VU")
+    if show_tt:
+        allowed.add("TT")
+    if show_th:
+        allowed.add("TH")
+
+    in_triple: set[str] = set()
+    real_triples = []
+    for triple in triples:
+        if getattr(triple, "is_support", False):
+            continue
+        real_triples.append(triple)
+        in_triple.add(triple.vulnerability)
+        in_triple.add(triple.threat)
+        in_triple.add(triple.tactic)
+
+    def pair_ok(vu: str, th: str) -> bool:
+        if status is None:
+            return True
+        return statuses.get((vu, th), "pending") == status
+
+    def edge_ok(u: str, v: str, data: dict) -> bool:
+        if status is None:
+            return True
+        rel = str(data.get("relation") or "")
+        if rel == "vu-th":
+            if _kind_group(str(graph.nodes[u].get("kind"))) == "VU":
+                return pair_ok(u, v)
+            return pair_ok(v, u)
+        for triple in real_triples:
+            if not pair_ok(triple.vulnerability, triple.threat):
+                continue
+            ends = {u, v}
+            if rel == "vu-tt" and ends == {triple.vulnerability, triple.tactic}:
+                return True
+            if rel == "th-tt" and ends == {triple.threat, triple.tactic}:
+                return True
+        return False
+
+    view = nx.Graph()
+    for node, data in graph.nodes(data=True):
+        group = _kind_group(str(data.get("kind")))
+        if group not in allowed:
+            continue
+        if only_in_triples and node not in in_triple:
+            continue
+        view.add_node(node, **data)
+
+    for left, right, data in graph.edges(data=True):
+        if left not in view or right not in view:
+            continue
+        if float(data.get("weight") or 0.0) < min_weight:
+            continue
+        if not edge_ok(left, right, data):
+            continue
+        view.add_edge(left, right, **data)
+
+    orphans = [
+        node
+        for node in list(view.nodes)
+        if view.degree(node) == 0 and graph.degree(node) > 0
+    ]
+    view.remove_nodes_from(orphans)
+    return view
 
 
 def _export_pyvis_html(graph: nx.Graph, path: Path) -> None:
@@ -239,6 +335,56 @@ class GraphTab(QWidget):
         legend.setTextFormat(Qt.TextFormat.RichText)
         root.addWidget(legend)
 
+        filters = QGroupBox("Фильтры отображения")
+        filters_layout = QVBoxLayout(filters)
+        weight_row = QHBoxLayout()
+        weight_row.addWidget(QLabel("Минимальный вес ребра:"))
+        self.weight_slider = QSlider(Qt.Orientation.Horizontal)
+        self.weight_slider.setRange(0, 100)
+        self.weight_slider.setValue(0)
+        self.weight_slider.setSingleStep(1)
+        self.weight_slider.setPageStep(5)
+        self.weight_slider.setToolTip(
+            "Скрывает рёбра легче заданного веса. "
+            "На большом корпусе для троек удобно 0,85; "
+            "на демонстрационном TF-IDF веса заметно ниже."
+        )
+        self.weight_slider.valueChanged.connect(self._on_view_filter_changed)
+        weight_row.addWidget(self.weight_slider, stretch=1)
+        self.weight_value = QLabel("0,00")
+        self.weight_value.setMinimumWidth(36)
+        weight_row.addWidget(self.weight_value)
+        filters_layout.addLayout(weight_row)
+
+        kind_row = QHBoxLayout()
+        self.chk_vu = QCheckBox("VU")
+        self.chk_tt = QCheckBox("TT")
+        self.chk_th = QCheckBox("TH")
+        for box in (self.chk_vu, self.chk_tt, self.chk_th):
+            box.setChecked(True)
+            box.toggled.connect(self._on_view_filter_changed)
+            kind_row.addWidget(box)
+        kind_row.addWidget(QLabel("Статус:"))
+        self.status_combo = QComboBox()
+        self.status_combo.addItem("Все", None)
+        self.status_combo.addItem("Подтверждённые", "confirmed")
+        self.status_combo.addItem("Ожидающие", "pending")
+        self.status_combo.addItem("Отклонённые", "rejected")
+        self.status_combo.setToolTip(
+            "Оставляет рёбра троек, у которых пара VU–TH в выбранном статусе."
+        )
+        self.status_combo.currentIndexChanged.connect(self._on_view_filter_changed)
+        kind_row.addWidget(self.status_combo)
+        self.only_triples = QCheckBox("Только вершины, входящие в тройки")
+        self.only_triples.setToolTip(
+            "Скрывает висячие вершины, которые не входят ни в одну тройку VU–TT–TH."
+        )
+        self.only_triples.toggled.connect(self._on_view_filter_changed)
+        kind_row.addWidget(self.only_triples)
+        kind_row.addStretch(1)
+        filters_layout.addLayout(kind_row)
+        root.addWidget(filters)
+
         self.summary = QLabel(self._empty_summary())
         self.summary.setWordWrap(True)
         root.addWidget(self.summary)
@@ -293,15 +439,46 @@ class GraphTab(QWidget):
             return
 
         self._current_graph = graph
+        view = self._view_graph()
+        shown = view if view is not None else graph
         self.summary.setText(
             f"Сводка: троек — {len(triples)} · "
-            f"вершин — {graph.number_of_nodes()} · "
-            f"рёбер — {graph.number_of_edges()} · "
+            f"на экране вершин — {shown.number_of_nodes()} из {graph.number_of_nodes()} · "
+            f"рёбер — {shown.number_of_edges()} из {graph.number_of_edges()} · "
             f"τ={self.state.tau_triples:.2f}"
         )
-        self.export_btn.setEnabled(graph.number_of_nodes() > 0)
-        self._render(graph)
+        self.export_btn.setEnabled(shown.number_of_nodes() > 0)
+        self._render(shown)
         self._set_busy(False)
+
+    def _min_edge_weight(self) -> float:
+        return self.weight_slider.value() / 100.0
+
+    def _view_graph(self) -> nx.Graph | None:
+        graph = self._current_graph
+        if graph is None:
+            return None
+        result = self.state.pipeline_result or {}
+        status = self.status_combo.currentData()
+        if not isinstance(status, str):
+            status = None
+        return filter_scenario_graph(
+            graph,
+            min_weight=self._min_edge_weight(),
+            show_vu=self.chk_vu.isChecked(),
+            show_tt=self.chk_tt.isChecked(),
+            show_th=self.chk_th.isChecked(),
+            status=status,
+            only_in_triples=self.only_triples.isChecked(),
+            triples=list(result.get("triples") or []),
+            statuses=self.state.match_statuses,
+        )
+
+    def _on_view_filter_changed(self, *_args: object) -> None:
+        self.weight_value.setText(f"{self._min_edge_weight():.2f}".replace(".", ","))
+        if self._current_graph is None or self._worker is not None:
+            return
+        self.refresh()
 
     def _clear_canvas(self, message: str) -> None:
         self._remove_canvas_widget()
@@ -364,9 +541,9 @@ class GraphTab(QWidget):
         # Порог τ троек — настройка администратора; «Построить» с текущим τ
         # доступно и специалисту для обновления вида графа.
         self.build_btn.setEnabled(can_build)
+        view = self._view_graph()
         self.export_btn.setEnabled(
-            not busy and self._current_graph is not None
-            and self._current_graph.number_of_nodes() > 0
+            not busy and view is not None and view.number_of_nodes() > 0
         )
         self.tau_spin.setEnabled(can_build and self.state.is_admin())
         if not self.state.is_admin():
@@ -507,7 +684,7 @@ class GraphTab(QWidget):
             self.busy_label.setText("")
 
     def _export(self) -> None:
-        graph = self._current_graph
+        graph = self._view_graph()
         if graph is None or graph.number_of_nodes() == 0:
             QMessageBox.information(
                 self,

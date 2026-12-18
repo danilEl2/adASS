@@ -156,7 +156,7 @@ class MainWindow(QMainWindow):
             "Стек: PySide6. Конвейер: src.pipeline (без дублирования).\n"
             "Меню «Администрирование» — только учётная запись admin.\n"
             "CLI пароль не запрашивает.\n"
-            "Учётки: data/users.json; журнал: out/audit_log.jsonl.\n"
+            "Учётные записи: data/users.json; журнал: out/audit_log.jsonl.\n"
             f"Текущая роль: {roles}.\n"
             "CLI сохранён: python -m src.cli",
         )

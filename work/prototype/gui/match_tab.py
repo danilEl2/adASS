@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QPushButton,
+    QSizePolicy,
     QSplitter,
     QTableWidget,
     QTableWidgetItem,
@@ -51,20 +52,62 @@ def _score_color(score: float) -> QColor:
     return COLOR_LOW
 
 
-def _entity_text(entity: dict[str, Any] | None) -> str:
-    if not entity:
+_BDU_VULN_NAMES: dict[str, str] | None = None
+
+
+def bdu_vulnerability_names() -> dict[str, str]:
+    """Официальные названия уязвимостей из локальной выборки БДУ (data/bdu_corpus.json)."""
+    global _BDU_VULN_NAMES
+    if _BDU_VULN_NAMES is not None:
+        return _BDU_VULN_NAMES
+    path = Path(__file__).resolve().parents[1] / "data" / "bdu_corpus.json"
+    names: dict[str, str] = {}
+    if path.is_file():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            data = {}
+        for item in data.get("vulnerabilities") or []:
+            vid = str(item.get("id") or "").strip()
+            name = str(item.get("name") or "").strip()
+            if vid and name:
+                names[vid] = name
+    _BDU_VULN_NAMES = names
+    return names
+
+
+def _entity_text(entity: dict[str, Any] | None, *, title: str | None = None) -> str:
+    if not entity and not title:
         return ""
-    name = (entity.get("name") or "").strip()
+    name = (title or (entity or {}).get("name") or "").strip()
     text = (
-        entity.get("text")
-        or entity.get("description")
-        or entity.get("raw_text")
+        (entity or {}).get("text")
+        or (entity or {}).get("description")
+        or (entity or {}).get("raw_text")
         or ""
     )
     text = str(text).strip()
     if name and text:
+        if text == name or text.startswith(name):
+            return text
         return f"{name}\n\n{text}"
     return name or text or "—"
+
+
+def _wrapped_row_height(table: QTableWidget, text: str, column: int) -> int:
+    """Высота строки, чтобы название целиком ушло вниз, а не обрезалось."""
+    width = table.columnWidth(column)
+    if width < 40:
+        width = 280
+    rect = table.fontMetrics().boundingRect(
+        0,
+        0,
+        max(width - 12, 40),
+        4000,
+        int(Qt.TextFlag.TextWordWrap),
+        text or " ",
+    )
+    return max(rect.height() + 10, table.fontMetrics().height() + 8)
 
 
 class MatchTab(QWidget):
@@ -86,13 +129,23 @@ class MatchTab(QWidget):
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
 
-        top = QHBoxLayout()
-        top.addWidget(QLabel("Порог τ:"))
+        splitter = QSplitter()
+
+        left_box = QGroupBox("Уязвимости")
+        left_layout = QVBoxLayout(left_box)
+
+        # Порог — компактная строка над списком, без пустой полосы на всю ширину вкладки.
+        tau_row = QHBoxLayout()
+        tau_row.setContentsMargins(0, 0, 0, 0)
+        tau_row.addWidget(QLabel("Порог τ:"))
         self.tau_spin = QDoubleSpinBox()
         self.tau_spin.setRange(0.0, 1.0)
         self.tau_spin.setSingleStep(0.05)
         self.tau_spin.setDecimals(2)
         self.tau_spin.setValue(self.state.tau)
+        self.tau_spin.setSizePolicy(
+            QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
+        )
         self.tau_spin.setToolTip(
             "Порог нормированного балла s = c / (c + 0,03), "
             "где c — сырой косинус TF-IDF. Порядок пар сохраняется. "
@@ -100,20 +153,16 @@ class MatchTab(QWidget):
             "и не равен порогу 0,7 у Doc2Vec из диссертации. "
             "Изменение доступно учётке администратора."
         )
-        top.addWidget(self.tau_spin)
+        tau_row.addWidget(self.tau_spin)
         self.recalc_btn = QPushButton("Пересчитать")
         self.recalc_btn.clicked.connect(self._recalculate)
-        top.addWidget(self.recalc_btn)
-        top.addStretch(1)
+        tau_row.addWidget(self.recalc_btn)
         self.busy_label = QLabel("")
         self.busy_label.setStyleSheet("color: #555;")
-        top.addWidget(self.busy_label)
-        root.addLayout(top)
+        tau_row.addWidget(self.busy_label)
+        tau_row.addStretch(1)
+        left_layout.addLayout(tau_row)
 
-        splitter = QSplitter()
-
-        left_box = QGroupBox("Уязвимости")
-        left_layout = QVBoxLayout(left_box)
         self.search_edit = QLineEdit()
         self.search_edit.setPlaceholderText("Поиск по ID или названию…")
         self.search_edit.textChanged.connect(self._filter_vu_list)
@@ -141,6 +190,9 @@ class MatchTab(QWidget):
         self.card_label.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse
         )
+        self.card_label.setSizePolicy(
+            QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum
+        )
         right_layout.addWidget(self.card_label)
 
         self.candidates = QTableWidget(0, 6)
@@ -154,8 +206,13 @@ class MatchTab(QWidget):
             QAbstractItemView.SelectionMode.ExtendedSelection
         )
         self.candidates.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.candidates.setWordWrap(True)
+        self.candidates.setTextElideMode(Qt.TextElideMode.ElideNone)
         self.candidates.horizontalHeader().setSectionResizeMode(
             1, QHeaderView.ResizeMode.Stretch
+        )
+        self.candidates.horizontalHeader().sectionResized.connect(
+            self._resize_candidate_rows
         )
         self.candidates.verticalHeader().setVisible(False)
         right_layout.addWidget(self.candidates)
@@ -267,7 +324,9 @@ class MatchTab(QWidget):
             if not vu_id:
                 continue
             name = str(v.get("name") or "")
-            if search and search not in vu_id.lower() and search not in name.lower():
+            catalog = bdu_vulnerability_names().get(vu_id, "")
+            hay = f"{vu_id} {name} {catalog}".lower()
+            if search and search not in hay:
                 continue
             n_cand = len(self._matches_by_vu.get(vu_id, []))
             rows.append((vu_id, name, n_cand))
@@ -312,7 +371,10 @@ class MatchTab(QWidget):
     def _show_vu(self, vu_id: str) -> None:
         self._current_vu = vu_id
         entity = self.state.vulnerability_by_id().get(vu_id)
-        self.card_label.setText(f"{vu_id}\n\n{_entity_text(entity)}")
+        catalog = bdu_vulnerability_names().get(vu_id)
+        self.card_label.setText(
+            f"{vu_id}\n\n{_entity_text(entity, title=catalog)}"
+        )
         self._populate_candidates(vu_id)
 
     def _populate_candidates(self, vu_id: str) -> None:
@@ -331,6 +393,10 @@ class MatchTab(QWidget):
             id_item = QTableWidgetItem(th_id)
             id_item.setData(Qt.ItemDataRole.UserRole, th_id)
             name_item = QTableWidgetItem(th_name)
+            name_item.setToolTip(th_name)
+            name_item.setTextAlignment(
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop
+            )
             score_item = QTableWidgetItem(f"{score:.4f}")
             score_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             score_item.setBackground(_score_color(score))
@@ -361,6 +427,19 @@ class MatchTab(QWidget):
         self.candidates.horizontalHeader().setSectionResizeMode(
             1, QHeaderView.ResizeMode.Stretch
         )
+        self._resize_candidate_rows()
+
+    def _resize_candidate_rows(self, *_args: object) -> None:
+        if self.candidates.columnCount() < 2:
+            return
+        for row in range(self.candidates.rowCount()):
+            item = self.candidates.item(row, 1)
+            text = item.text() if item is not None else ""
+            height = _wrapped_row_height(self.candidates, text, 1)
+            widget = self.candidates.cellWidget(row, 4)
+            if widget is not None:
+                height = max(height, widget.sizeHint().height() + 4)
+            self.candidates.setRowHeight(row, height)
 
     def _set_pair_status(self, vu_id: str, th_id: str, status: str) -> None:
         self.state.match_statuses[(vu_id, th_id)] = status

@@ -58,11 +58,12 @@ class AuditUsersDialog(QDialog):
         root.addWidget(tabs)
 
         close_box = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        close_btn = close_box.button(QDialogButtonBox.StandardButton.Close)
+        if close_btn is not None:
+            close_btn.setText("Закрыть")
+            close_btn.clicked.connect(self.accept)
         close_box.rejected.connect(self.reject)
         close_box.accepted.connect(self.accept)
-        close_box.button(QDialogButtonBox.StandardButton.Close).clicked.connect(
-            self.accept
-        )
         root.addWidget(close_box)
         self._reload_audit()
         self._reload_users()
@@ -103,7 +104,7 @@ class AuditUsersDialog(QDialog):
         layout = QVBoxLayout(w)
         layout.addWidget(
             QLabel(
-                "Учётки хранятся в data/users.json (офлайн, без СУБД). "
+                "Учётные записи хранятся в data/users.json (офлайн, без СУБД). "
                 "Пароли не отображаются."
             )
         )
@@ -136,7 +137,7 @@ class AuditUsersDialog(QDialog):
         form.addRow("Роли:", self.new_roles)
         layout.addLayout(form)
 
-        save_btn = QPushButton("Сохранить учётку")
+        save_btn = QPushButton("Сохранить учётную запись")
         save_btn.clicked.connect(self._save_user)
         layout.addWidget(save_btn, alignment=Qt.AlignmentFlag.AlignLeft)
         return w
@@ -179,7 +180,7 @@ class AuditUsersDialog(QDialog):
         roles = self.new_roles.currentData()
         if not login or not password:
             QMessageBox.warning(
-                self, "Учётки", "Укажите логин и пароль."
+                self, "Учётные записи", "Укажите логин и пароль."
             )
             return
         try:
@@ -190,7 +191,7 @@ class AuditUsersDialog(QDialog):
                 roles=roles,
             )
         except Exception as exc:  # noqa: BLE001
-            QMessageBox.critical(self, "Учётки", str(exc))
+            QMessageBox.critical(self, "Учётные записи", str(exc))
             return
         self.audit.append(
             "user_upsert",
@@ -203,5 +204,5 @@ class AuditUsersDialog(QDialog):
         self.new_password.clear()
         self._reload_users()
         QMessageBox.information(
-            self, "Учётки", f"Учётная запись «{user.login}» сохранена."
+            self, "Учётные записи", f"Учётная запись «{user.login}» сохранена."
         )
