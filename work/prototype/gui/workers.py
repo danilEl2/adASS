@@ -21,6 +21,7 @@ from src.converters.scanoval import (
 from src.graph_builder import build_graph, link_pairs
 from src.pipeline import export_results, load_corpus, run_pipeline
 from src.similarity import DEFAULT_TAU, DEFAULT_TAU_TRIPLES
+from src.vectorize import vectorize_status
 
 
 class WorkerSignals(QObject):
@@ -183,7 +184,10 @@ class PipelineWorker(BaseWorker):
                 + len(corpus.get("threats") or [])
                 + len(corpus.get("tactics") or [])
             )
-            self.emit_progress(60, f"Корпус загружен ({n} записей). Векторизация…")
+            self.emit_progress(
+                60,
+                f"Корпус загружен ({n} записей). {vectorize_status(self.model)}",
+            )
 
             result = run_pipeline(
                 corpus,
@@ -286,7 +290,10 @@ class CorpusPipelineWorker(BaseWorker):
                 + len(self.corpus.get("threats") or [])
                 + len(self.corpus.get("tactics") or [])
             )
-            self.emit_progress(15, f"Векторизация и сопоставление ({n} записей)…")
+            self.emit_progress(
+                15,
+                f"{vectorize_status(self.model)} Записей: {n}.",
+            )
             result = run_pipeline(
                 self.corpus,
                 top_k=self.top_k,

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import sys
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Iterable, List, Sequence
 
 import numpy as np
@@ -11,6 +13,52 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.preprocessing import normalize
 
 from .preprocess import preprocess_corpus
+
+# Веса не лежат в репозитории: первый запуск CLI/GUI качает их сюда.
+_WEIGHT_FILES = ("model.safetensors", "pytorch_model.bin")
+_TRANSFORMER_MODELS = {
+    "rubert": "DeepPavlov/rubert-base-cased",
+    "sbert": "ai-forever/sbert_large_nlu_ru",
+    "sentencerubert": "ai-forever/sbert_large_nlu_ru",
+    "transformer": "DeepPavlov/rubert-base-cased",
+}
+
+
+def transformer_cache_dir() -> Path:
+    """Каталог весов вне дерева git: ~/.cache/adass/huggingface."""
+    return Path.home() / ".cache" / "adass" / "huggingface"
+
+
+def _repo_cache_dir(cache: Path, model_name: str) -> Path:
+    return cache / ("models--" + model_name.replace("/", "--"))
+
+
+def weights_cached(model_name: str, cache: Path | None = None) -> bool:
+    """True, если снимок весов уже лежит в локальном кэше."""
+    root = _repo_cache_dir(cache or transformer_cache_dir(), model_name)
+    if not root.is_dir():
+        return False
+    return any((root / name).exists() or any(root.rglob(name)) for name in _WEIGHT_FILES)
+
+
+def vectorize_status(model: str) -> str:
+    """Текст для CLI и строки прогресса GUI. Веса не читает и не качает."""
+    key = (model or "tfidf").lower().strip()
+    if key in {"tfidf", "tf-idf"}:
+        return "Векторизация TF-IDF…"
+    name = _TRANSFORMER_MODELS.get(key)
+    if name is None:
+        return "Векторизация…"
+    cache = transformer_cache_dir()
+    if weights_cached(name, cache):
+        return (
+            f"Веса {name} берутся из локального кэша {cache}. "
+            "В репозиторий они не входят. Векторизация…"
+        )
+    return (
+        f"Скачиваю веса {name} в {cache}. "
+        "В репозиторий они не сохраняются. Векторизация…"
+    )
 
 
 class Embedder(ABC):
@@ -85,11 +133,34 @@ class TransformerEmbedder(Embedder):
                 "TransformerEmbedder требует пакеты torch и transformers. "
                 "Для демо ВКР используйте --model tfidf."
             ) from exc
+        cache = transformer_cache_dir()
+        cache.mkdir(parents=True, exist_ok=True)
+        print(vectorize_status(self._status_key(model_name)), file=sys.stderr, flush=True)
+        try:
+            self._tokenizer = AutoTokenizer.from_pretrained(
+                model_name,
+                cache_dir=cache,
+            )
+            self._model = AutoModel.from_pretrained(
+                model_name,
+                cache_dir=cache,
+            )
+        except OSError as exc:
+            raise RuntimeError(
+                f"Не удалось получить модель {model_name}. "
+                f"При первом запуске нужен интернет: веса скачиваются в {cache} "
+                "и в репозиторий не входят."
+            ) from exc
         self._torch = torch
-        self._tokenizer = AutoTokenizer.from_pretrained(model_name)
-        self._model = AutoModel.from_pretrained(model_name)
         self._model.eval()
         self._dim = int(self._model.config.hidden_size)
+
+    @staticmethod
+    def _status_key(model_name: str) -> str:
+        for key, name in _TRANSFORMER_MODELS.items():
+            if name == model_name:
+                return key
+        return model_name
 
     @property
     def model_name(self) -> str:
@@ -121,15 +192,8 @@ def make_embedder(model: str = "tfidf") -> Embedder:
     key = (model or "tfidf").lower().strip()
     if key in {"tfidf", "tf-idf"}:
         return TfidfEmbedder()
-    if key in {"rubert", "sbert", "transformer", "sentencerubert"}:
-        # имя модели можно уточнить позже; для sbert — отдельный checkpoint
-        name = {
-            "rubert": "DeepPavlov/rubert-base-cased",
-            "sbert": "ai-forever/sbert_large_nlu_ru",
-            "sentencerubert": "ai-forever/sbert_large_nlu_ru",
-            "transformer": "DeepPavlov/rubert-base-cased",
-        }[key]
-        return TransformerEmbedder(name)
+    if key in _TRANSFORMER_MODELS:
+        return TransformerEmbedder(_TRANSFORMER_MODELS[key])
     raise ValueError(f"Неизвестная модель векторизации: {model!r}. Допустимо: tfidf|rubert|sbert")
 
 

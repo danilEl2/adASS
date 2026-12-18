@@ -27,5 +27,17 @@ work/prototype/out/
 work/prototype/out/**
 work/prototype/.venv/
 work/prototype/.venv/**
+# Веса ruBERT/SBERT качаются в %USERPROFILE%\.cache\adass, не в репозиторий
+work/**/*.safetensors
+work/**/pytorch_model.bin
+work/**/flax_model.msgpack
+work/**/tf_model.h5
+work/**/model.onnx
+work/**/models--*
+work/prototype/.cache/
+work/prototype/.cache/**
+# pyvis HTML sidecar (vis.js / tom-select), not part of the app
+work/prototype/lib/
+work/prototype/lib/**
 # CocoIndex Code (ccc)
 /.cocoindex_code/
