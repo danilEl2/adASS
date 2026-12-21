@@ -12,8 +12,8 @@
 | `Dissertatsia_Kuchkarova_N_V.pdf` | pdf | 183 стр. | [Dissertatsia_Kuchkarova_N_V.md](./Dissertatsia_Kuchkarova_N_V.md) |
 | `Eksperimentalnaya_chast.docx` | docx | 51 абз., 9 табл. | [Eksperimentalnaya_chast.md](./Eksperimentalnaya_chast.md) |
 | `Experimentalnaya_chast.docx` | docx | 51 абз., 9 табл. | [Experimentalnaya_chast.md](./Experimentalnaya_chast.md) |
-| `Konstruktorskaya_chast.docx` | docx | 87 абз., 3 табл. | [Konstruktorskaya_chast.md](./Konstruktorskaya_chast.md) |
-| `input/13.12.2026/Konstruktorskaya_chast.docx` | docx | 99 абз., 3 табл. | [Konstruktorskaya_chast_13.12.2026.md](./Konstruktorskaya_chast_13.12.2026.md) |
+| `Konstruktorskaya_chast.docx` | docx | 88 абз., 3 табл. | [Konstruktorskaya_chast.md](./Konstruktorskaya_chast.md) |
+| `input/13.12.2026/Konstruktorskaya_chast.docx` | docx | 100 абз., 3 табл. | [Konstruktorskaya_chast_13.12.2026.md](./Konstruktorskaya_chast_13.12.2026.md) |
 | `Org_-ek_chast_Akhmadullina_BI-61.docx` | docx | 125 абз., 6 табл. | [Org_-ek_chast_Akhmadullina_BI-61.md](./Org_-ek_chast_Akhmadullina_BI-61.md) |
 | `Predlagaemaya_struktura_VKR.docx` | docx | 328 абз., 0 табл. | [Predlagaemaya_struktura_VKR.md](./Predlagaemaya_struktura_VKR.md) |
 | `Tema_VKR.docx` | docx | 5 абз., 0 табл. | [Tema_VKR.md](./Tema_VKR.md) |

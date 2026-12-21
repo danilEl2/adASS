@@ -7,6 +7,7 @@
 - маркеры страниц PDF: <!-- page:N -->
 - таблицы docx как Markdown-таблицы
 - заголовки docx по стилям Heading*
+- формулы Word (OMML) в тексте абзацев и ячеек
 """
 
 from __future__ import annotations
@@ -34,6 +35,87 @@ def escape_md_cell(text: str) -> str:
     return text.replace("|", "\\|").replace("\n", "<br>")
 
 
+W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+M_NS = "http://schemas.openxmlformats.org/officeDocument/2006/math"
+
+
+def _local(tag: str) -> str:
+    return tag.split("}")[-1] if tag.startswith("{") else tag
+
+
+def omml_to_text(el) -> str:
+    """OMML → читаемая строка: v_i, τ, дроби, скобки."""
+    tag = _local(el.tag)
+    if tag in {"t"} and el.text:
+        return el.text
+    if tag in {"ctrlPr", "rPr", "sSubPr", "sSupPr", "sSubSupPr", "fPr", "dPr", "boxPr", "funcPr"}:
+        return ""
+    if tag == "sSub":
+        base = omml_to_text(el.find(f"{{{M_NS}}}e")) if el.find(f"{{{M_NS}}}e") is not None else ""
+        sub = omml_to_text(el.find(f"{{{M_NS}}}sub")) if el.find(f"{{{M_NS}}}sub") is not None else ""
+        if not sub:
+            return base
+        return f"{base}_{sub}" if len(sub) == 1 else f"{base}_{{{sub}}}"
+    if tag == "sSup":
+        base = omml_to_text(el.find(f"{{{M_NS}}}e")) if el.find(f"{{{M_NS}}}e") is not None else ""
+        sup = omml_to_text(el.find(f"{{{M_NS}}}sup")) if el.find(f"{{{M_NS}}}sup") is not None else ""
+        if not sup:
+            return base
+        return f"{base}^{sup}" if len(sup) == 1 else f"{base}^{{{sup}}}"
+    if tag == "sSubSup":
+        base = omml_to_text(el.find(f"{{{M_NS}}}e")) if el.find(f"{{{M_NS}}}e") is not None else ""
+        sub = omml_to_text(el.find(f"{{{M_NS}}}sub")) if el.find(f"{{{M_NS}}}sub") is not None else ""
+        sup = omml_to_text(el.find(f"{{{M_NS}}}sup")) if el.find(f"{{{M_NS}}}sup") is not None else ""
+        sub_s = f"_{sub}" if len(sub) == 1 else (f"_{{{sub}}}" if sub else "")
+        sup_s = f"^{sup}" if len(sup) == 1 else (f"^{{{sup}}}" if sup else "")
+        return f"{base}{sub_s}{sup_s}"
+    if tag == "f":
+        num = omml_to_text(el.find(f"{{{M_NS}}}num")) if el.find(f"{{{M_NS}}}num") is not None else ""
+        den = omml_to_text(el.find(f"{{{M_NS}}}den")) if el.find(f"{{{M_NS}}}den") is not None else ""
+        return f"({num})/({den})"
+    if tag == "d":
+        dpr = el.find(f"{{{M_NS}}}dPr")
+        beg, end, sep = "(", ")", ","
+        if dpr is not None:
+            beg_el = dpr.find(f"{{{M_NS}}}begChr")
+            end_el = dpr.find(f"{{{M_NS}}}endChr")
+            sep_el = dpr.find(f"{{{M_NS}}}sepChr")
+            if beg_el is not None and beg_el.get(f"{{{M_NS}}}val") is not None:
+                beg = beg_el.get(f"{{{M_NS}}}val")
+            if end_el is not None and end_el.get(f"{{{M_NS}}}val") is not None:
+                end = end_el.get(f"{{{M_NS}}}val")
+            if sep_el is not None and sep_el.get(f"{{{M_NS}}}val") is not None:
+                sep = sep_el.get(f"{{{M_NS}}}val")
+        parts = [omml_to_text(child) for child in el if _local(child.tag) == "e"]
+        return f"{beg}{sep.join(parts)}{end}"
+    return "".join(omml_to_text(child) for child in el)
+
+
+def paragraph_text_with_math(p_elm) -> str:
+    """Текст абзаца Word вместе с формулами OMML (python-docx p.text их пропускает)."""
+    parts: list[str] = []
+
+    def walk(node) -> None:
+        tag = _local(node.tag)
+        if tag in {"oMath", "oMathPara"}:
+            parts.append(omml_to_text(node))
+            return
+        if tag == "t" and node.text:
+            parts.append(node.text)
+            return
+        if tag == "tab":
+            parts.append("\t")
+            return
+        if tag in {"br", "cr"}:
+            parts.append("\n")
+            return
+        for child in node:
+            walk(child)
+
+    walk(p_elm)
+    return "".join(parts)
+
+
 def heading_level(style_name: str | None) -> int | None:
     if not style_name:
         return None
@@ -59,7 +141,7 @@ def extract_docx(path: Path) -> tuple[str, dict]:
 
     def emit_paragraph(p: Paragraph) -> None:
         nonlocal para_count
-        text = (p.text or "").strip()
+        text = paragraph_text_with_math(p._p).strip()
         if not text:
             return
         para_count += 1
@@ -70,12 +152,16 @@ def extract_docx(path: Path) -> tuple[str, dict]:
             blocks.append(text)
         blocks.append("")
 
+    def cell_text(cell) -> str:
+        chunks = [paragraph_text_with_math(p._p).strip() for p in cell.paragraphs]
+        return "\n".join(chunk for chunk in chunks if chunk)
+
     def emit_table(t: Table) -> None:
         nonlocal table_count
         table_count += 1
         rows = []
         for row in t.rows:
-            cells = [escape_md_cell((c.text or "").strip()) for c in row.cells]
+            cells = [escape_md_cell(cell_text(c)) for c in row.cells]
             rows.append(cells)
         if not rows:
             return
