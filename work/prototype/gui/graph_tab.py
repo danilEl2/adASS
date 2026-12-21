@@ -304,12 +304,10 @@ class GraphTab(QWidget):
         self.tau_spin.setDecimals(2)
         self.tau_spin.setValue(self.state.tau_triples)
         self.tau_spin.setToolTip(
-            "Порог троек по нормированному баллу s = c / (c + 0,03), "
-            "где c — сырой косинус TF-IDF. "
-            "По умолчанию 0,02: этот порог применяется ко всем трём рёбрам "
+            "Порог троек по косинусу. Для TF-IDF по умолчанию 0,02, для SBERT — 0,85. "
+            "Этот порог применяется ко всем трём рёбрам "
             "и к чекбоксу «только вершины, входящие в тройки». "
-            "Значение 0,85 соответствует сырому косинусу около 0,17 "
-            "и на демонстрационном корпусе не оставляет троек. "
+            "Значение можно изменить и нажать «Построить». "
             "Изменение доступно учётке администратора."
         )
         top.addWidget(self.tau_spin)
@@ -348,8 +346,8 @@ class GraphTab(QWidget):
         self.weight_slider.setSingleStep(1)
         self.weight_slider.setPageStep(5)
         self.weight_slider.setToolTip(
-            "Скрывает рёбра легче заданного веса (тот же балл s, что и порог τ). "
-            "На демонстрационном TF-IDF оставьте 0,00: порог 0,85 убирает рёбра троек."
+            "Скрывает рёбра легче заданного веса (тот же косинус, что и порог τ). "
+            "На демонстрационном TF-IDF оставьте 0,00: порог 0,20 убирает почти все рёбра."
         )
         self.weight_slider.valueChanged.connect(self._on_view_filter_changed)
         weight_row.addWidget(self.weight_slider, stretch=1)

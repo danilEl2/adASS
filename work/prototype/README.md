@@ -115,23 +115,23 @@ python -m gui.main
 ## Контрольный прогон CLI (обучающий контур)
 
 ```powershell
-python -m src.cli --data data/sample_corpus.json --out out --model tfidf --tau 0.0 --top_k 5 --tau_triples 0.02
+python -m src.cli --data data/sample_corpus.json --out out --model tfidf --top_k 5
 ```
 
-`--tau 0.0` и `--tau_triples 0.02` — значения по умолчанию (CLI и вкладки «Сопоставление» и «Граф»).
+Порог сравнивается с косинусом. Если `--tau` и `--tau_triples` не заданы, CLI и GUI берут значения модели: TF-IDF — \(\tau = 0{,}07\) и порог троек \(0{,}02\); SBERT — \(\tau = 0{,}88\) и порог троек \(0{,}85\). В GUI администратор меняет эти поля на вкладках «Сопоставление» и «Граф» с шагом 0,01.
 
-Ожидаемые ориентиры на демо-корпусе (TF-IDF):
+Ожидаемые ориентиры на демо-корпусе (TF-IDF, \(\tau = 0{,}07\), порог троек \(0{,}02\)):
 
 | Метрика | Ориентир |
 | --- | ---: |
-| Accuracy | 0,900 |
-| Precision | 0,583 |
+| Accuracy | 0,917 |
+| Precision | 0,636 |
 | Recall | 0,875 |
-| F1 | 0,700 |
-| Тройки | 107 |
-| Граф | 21 вершина / 93 ребра |
+| F1 | 0,737 |
+| Тройки | 16 |
+| Граф | 17 вершин / 33 ребра |
 
-Ориентир снят на текущем `data/sample_corpus.json` (6 VU, 10 TH, 5 TT). Порог сравнивается с баллом s = c / (c + 0,03). При пороге троек 0,85 на этой шкале троек 0.
+Ориентир снят 21.12.2026 на `data/sample_corpus.json` (6 VU, 10 TH, 5 TT), каталог `out/tau_cosine_tfidf_demo/`.
 
 Сравните выдачу с `expert_links` в `data/sample_corpus.json` и сводкой `out/summary.md`.
 

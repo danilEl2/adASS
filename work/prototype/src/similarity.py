@@ -9,16 +9,42 @@ import numpy as np
 
 from .vectorize import VectorSpace, cosine_matrix, subset_rows
 
-# Нормировка сырого косинуса TF-IDF: s(c) = c / (c + β), строго возрастает, s(0)=0.
-# s >= 0,7  <=>  c >= 0,07. Это не косинус Doc2Vec из диссертации.
-SCORE_BETA = 0.03
-
-# Демонстрационный TF-IDF. Пары не отсекаются до экспертной валидации.
-# Порог 0,7 на балле s соответствует сырому косинусу 0,07 и режет пары 0,04–0,13.
-DEFAULT_TAU = 0.0
-# Один порог на все три ребра тройки (и на min_score).
-# 0,85 на балле s — сырой косинус около 0,17; тройки демо-корпуса (0,02–0,08) пропадают.
+# Порог сравнивается с косинусом L2-нормированных векторов, без пересчёта шкалы.
+# TF-IDF на демо: рабочие пары около 0,07–0,13; 0,70 не оставляет ни одной пары.
+# SBERT: косинус лежит около 0,79–0,91, поэтому порог 0,70 пары не отсекает.
+DEFAULT_TAU = 0.07
 DEFAULT_TAU_TRIPLES = 0.02
+
+_MODEL_TAU = {
+    "tfidf": 0.07,
+    "tf-idf": 0.07,
+    "sbert": 0.88,
+    "sentencerubert": 0.88,
+    "rubert": 0.88,
+    "transformer": 0.88,
+}
+_MODEL_TAU_TRIPLES = {
+    "tfidf": 0.02,
+    "tf-idf": 0.02,
+    "sbert": 0.85,
+    "sentencerubert": 0.85,
+    "rubert": 0.85,
+    "transformer": 0.85,
+}
+
+
+def _model_key(model: str | None) -> str:
+    return (model or "tfidf").lower().strip()
+
+
+def default_tau(model: str | None = "tfidf") -> float:
+    """Порог пар по умолчанию для модели: значение, которое можно выставить в GUI."""
+    return float(_MODEL_TAU.get(_model_key(model), DEFAULT_TAU))
+
+
+def default_tau_triples(model: str | None = "tfidf") -> float:
+    """Порог троек по умолчанию для модели."""
+    return float(_MODEL_TAU_TRIPLES.get(_model_key(model), DEFAULT_TAU_TRIPLES))
 
 
 @dataclass
@@ -37,22 +63,6 @@ def build_relation_matrix(
     left_ids, left_mat = subset_rows(space, left_kind)
     right_ids, right_mat = subset_rows(space, right_kind)
     return left_ids, right_ids, cosine_matrix(left_mat, right_mat)
-
-
-def normalize_score(cosine: float) -> float:
-    """Нормированный балл s(c) = c / (c + 0,03)."""
-    c = float(cosine)
-    if c < 0.0:
-        c = 0.0
-    elif c > 1.0:
-        c = 1.0
-    return c / (c + SCORE_BETA)
-
-
-def normalize_matrix(matrix: np.ndarray) -> np.ndarray:
-    """Та же нормировка по всем элементам матрицы косинусов."""
-    clipped = np.clip(matrix, 0.0, 1.0)
-    return clipped / (clipped + SCORE_BETA)
 
 
 def positive_score_map(

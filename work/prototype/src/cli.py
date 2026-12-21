@@ -18,7 +18,7 @@ def main(argv: list[str] | None = None) -> int:
     ensure_runtime(install=True)
 
     from .pipeline import export_results, load_corpus, run_pipeline
-    from .similarity import DEFAULT_TAU, DEFAULT_TAU_TRIPLES
+    from .similarity import default_tau, default_tau_triples
 
     parser = argparse.ArgumentParser(
         description="Прототип автоматизированного сопоставления VU–TT–TH (Text Mining)"
@@ -43,14 +43,14 @@ def main(argv: list[str] | None = None) -> int:
         "--threshold",
         dest="tau",
         type=float,
-        default=DEFAULT_TAU,
-        help="Порог нормированного балла s=c/(c+0.03) для пар VU–TH (по умолчанию 0)",
+        default=None,
+        help="Порог косинуса для пар VU–TH (по умолчанию 0.07 для TF-IDF и 0.88 для SBERT)",
     )
     parser.add_argument(
         "--tau_triples",
         type=float,
-        default=DEFAULT_TAU_TRIPLES,
-        help="Порог троек по тому же баллу s; задаёт vu-th, vu-tt и th-tt (по умолчанию 0.02)",
+        default=None,
+        help="Порог троек по косинусу; задаёт vu-th, vu-tt и th-tt (по умолчанию 0.02 / 0.85)",
     )
     parser.add_argument("--theta-vu-th", type=float, default=None)
     parser.add_argument("--theta-vu-tt", type=float, default=None)
@@ -58,16 +58,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args(argv)
 
-    theta_vu_th = args.theta_vu_th if args.theta_vu_th is not None else args.tau_triples
-    theta_vu_tt = args.theta_vu_tt if args.theta_vu_tt is not None else args.tau_triples
-    theta_th_tt = args.theta_th_tt if args.theta_th_tt is not None else args.tau_triples
+    tau = default_tau(args.model) if args.tau is None else args.tau
+    tau_triples = (
+        default_tau_triples(args.model) if args.tau_triples is None else args.tau_triples
+    )
+    theta_vu_th = args.theta_vu_th if args.theta_vu_th is not None else tau_triples
+    theta_vu_tt = args.theta_vu_tt if args.theta_vu_tt is not None else tau_triples
+    theta_th_tt = args.theta_th_tt if args.theta_th_tt is not None else tau_triples
 
     try:
         corpus = load_corpus(args.data)
         result = run_pipeline(
             corpus,
             top_k=args.top_k,
-            threshold=args.tau,
+            threshold=tau,
             theta_vu_th=theta_vu_th,
             theta_vu_tt=theta_vu_tt,
             theta_th_tt=theta_th_tt,

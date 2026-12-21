@@ -9,7 +9,7 @@ from typing import Any, Protocol
 
 from src.audit_log import AuditLog
 from src.auth_store import ROLE_ADMIN, UserAccount
-from src.similarity import DEFAULT_TAU, DEFAULT_TAU_TRIPLES
+from src.similarity import default_tau, default_tau_triples
 
 
 class _DBAdapterProto(Protocol):
@@ -62,8 +62,8 @@ class AppState:
     out_dir: Path | None = None
 
     model: str = "tfidf"
-    tau: float = DEFAULT_TAU
-    tau_triples: float = DEFAULT_TAU_TRIPLES
+    tau: float = default_tau("tfidf")
+    tau_triples: float = default_tau_triples("tfidf")
     top_k: int = 5
 
     pipeline_result: dict[str, Any] | None = None
@@ -79,6 +79,13 @@ class AppState:
 
     load_errors: list[str] = field(default_factory=list)
     processed_count: int = 0
+
+    def apply_model_defaults(self, model: str | None = None) -> None:
+        """Порог по умолчанию зависит от модели: шкалы TF-IDF и SBERT разные."""
+        if model is not None:
+            self.model = model
+        self.tau = default_tau(self.model)
+        self.tau_triples = default_tau_triples(self.model)
 
     def is_admin(self) -> bool:
         return bool(self.current_user and self.current_user.has_role(ROLE_ADMIN))

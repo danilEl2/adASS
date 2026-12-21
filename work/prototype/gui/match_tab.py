@@ -38,16 +38,21 @@ STATUS_LABELS = {
     "pending": "Ожидает",
 }
 
-# Цвета сходства по ТЗ: ≥0,8 / 0,7–0,8 / <0,7
+# Цвета сходства зависят от шкалы модели: TF-IDF и SBERT дают разный косинус.
 COLOR_HIGH = QColor(198, 239, 206)  # зелёный
 COLOR_MID = QColor(255, 243, 176)  # жёлтый
 COLOR_LOW = QColor(220, 220, 220)  # серый
 
 
-def _score_color(score: float) -> QColor:
-    if score >= 0.8:
+def _score_color(score: float, model: str = "tfidf") -> QColor:
+    key = (model or "tfidf").lower().strip()
+    if key in {"sbert", "sentencerubert", "rubert", "transformer"}:
+        high, mid = 0.90, 0.88
+    else:
+        high, mid = 0.10, 0.07
+    if score >= high:
         return COLOR_HIGH
-    if score >= 0.7:
+    if score >= mid:
         return COLOR_MID
     return COLOR_LOW
 
@@ -140,18 +145,15 @@ class MatchTab(QWidget):
         tau_row.addWidget(QLabel("Порог τ:"))
         self.tau_spin = QDoubleSpinBox()
         self.tau_spin.setRange(0.0, 1.0)
-        self.tau_spin.setSingleStep(0.05)
+        self.tau_spin.setSingleStep(0.01)
         self.tau_spin.setDecimals(2)
         self.tau_spin.setValue(self.state.tau)
         self.tau_spin.setSizePolicy(
             QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
         )
         self.tau_spin.setToolTip(
-            "Порог нормированного балла s = c / (c + 0,03), "
-            "где c — сырой косинус TF-IDF. Порядок пар сохраняется. "
-            "По умолчанию 0,00: пары не отсекаются до экспертной валидации. "
-            "Порог 0,7 соответствует сырому косинусу 0,07 "
-            "и не равен порогу 0,7 у Doc2Vec из диссертации. "
+            "Порог косинуса. Для TF-IDF по умолчанию 0,07, для SBERT — 0,88. "
+            "Значение можно изменить и нажать «Пересчитать»: выдача пар меняется. "
             "Изменение доступно учётке администратора."
         )
         tau_row.addWidget(self.tau_spin)
@@ -400,7 +402,7 @@ class MatchTab(QWidget):
             )
             score_item = QTableWidgetItem(f"{score:.4f}")
             score_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            score_item.setBackground(_score_color(score))
+            score_item.setBackground(_score_color(score, self.state.model))
             status_item = QTableWidgetItem(STATUS_LABELS.get(status, status))
             status_item.setData(Qt.ItemDataRole.UserRole, status)
 

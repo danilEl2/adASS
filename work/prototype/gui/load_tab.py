@@ -91,6 +91,7 @@ class LoadTab(QWidget):
 
         self.model_combo = QComboBox()
         self.model_combo.addItems(list(MODEL_LABELS))
+        self.model_combo.currentIndexChanged.connect(self._on_model_changed)
         form.addRow("Модель:", self.model_combo)
 
         btn_row = QHBoxLayout()
@@ -378,6 +379,14 @@ class LoadTab(QWidget):
         label = self.model_combo.currentText()
         return MODEL_KEYS.get(label, "tfidf")
 
+    def _on_model_changed(self, _index: int = 0) -> None:
+        """Смена модели подставляет порог, который можно править в поле τ."""
+        if not self.state.is_admin():
+            return
+        selected = self._selected_model()
+        if selected != self.state.model:
+            self.state.apply_model_defaults(selected)
+
     def _start_load(self) -> None:
         raw = self.path_edit.text().strip()
         if not raw:
@@ -488,7 +497,11 @@ class LoadTab(QWidget):
         if not self.state.is_admin():
             # Специалист не меняет модель — фиксируем TF-IDF / текущую в state.
             self.model_combo.setCurrentIndex(0)
-        self.state.model = self._selected_model()
+        selected = self._selected_model()
+        if selected != self.state.model:
+            self.state.apply_model_defaults(selected)
+        else:
+            self.state.model = selected
         out_dir = self.state.out_dir or (Path(__file__).resolve().parents[1] / "out")
         self.state.out_dir = out_dir
         self.state.audit_event(

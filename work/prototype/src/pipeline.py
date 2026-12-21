@@ -18,11 +18,9 @@ from .graph_builder import build_graph, link_pairs
 from .similarity import (
     DEFAULT_TAU,
     DEFAULT_TAU_TRIPLES,
-    SCORE_BETA,
     RankedMatch,
     build_relation_matrix,
     evaluate_against_expert,
-    normalize_matrix,
     positive_score_map,
     top_k_matches,
 )
@@ -92,9 +90,6 @@ def run_pipeline(
     vu_ids, th_ids, m_vu_th = build_relation_matrix(space, "vulnerability", "threat")
     vu_ids_tt, tt_ids, m_vu_tt = build_relation_matrix(space, "vulnerability", "tactic")
     th_ids2, tt_ids2, m_th_tt = build_relation_matrix(space, "threat", "tactic")
-    m_vu_th = normalize_matrix(m_vu_th)
-    m_vu_tt = normalize_matrix(m_vu_tt)
-    m_th_tt = normalize_matrix(m_th_tt)
     scores_vu_tt = positive_score_map(vu_ids_tt, tt_ids, m_vu_tt)
     scores_th_tt = positive_score_map(th_ids2, tt_ids2, m_th_tt)
 
@@ -166,8 +161,7 @@ def run_pipeline(
             "model": model,
             "top_k": top_k,
             "tau": threshold,
-            "score": "c/(c+beta)",
-            "score_beta": SCORE_BETA,
+            "score": "cosine",
             "tau_triples": {
                 "vu_th": theta_vu_th,
                 "vu_tt": theta_vu_tt,
@@ -274,7 +268,7 @@ def export_results(result: Dict[str, Any], out_dir: Path) -> None:
         f"- model: `{params.get('model', 'tfidf')}`",
         f"- top_k: `{params.get('top_k')}`",
         f"- tau: `{params.get('tau')}`",
-        f"- score: `{params.get('score')}` beta=`{params.get('score_beta')}`",
+        f"- score: `{params.get('score')}`",
         f"- tau_triples: `{params.get('tau_triples')}`",
         f"- seed: `{params.get('seed')}`",
         "",
