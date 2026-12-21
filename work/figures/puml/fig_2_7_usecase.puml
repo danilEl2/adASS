@@ -22,7 +22,7 @@ rectangle "Прототип VU–TT–TH" {
   usecase "Сформировать\nотчёт / экспорт CSV" as UC4
   usecase "Собрать корпус\nиз сырых БДУ" as UC8
   usecase "Управлять\nучётными записями" as UC5
-  usecase "Настроить параметры\nмодели (τ, модель)" as UC6
+  usecase "Задать модель и порог τ\nна вкладках GUI" as UC6
   usecase "Просмотреть\nжурнал аудита" as UC7
 }
 
