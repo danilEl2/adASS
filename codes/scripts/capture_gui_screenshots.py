@@ -7,7 +7,7 @@
   work/figures/gui-screenshots/00…04_*.png
   work/figures/png/fig_2_12_ui_load_empty.png и fig_2_11…14_ui_*.png
 
-Прогон как в гл. 3 (18.12): sample_corpus, TF-IDF, τ пар = 0, τ троек = 0,02.
+Прогон как в гл. 3 (22.12): sample_corpus, TF-IDF, балл s, τ пар = 0,60, τ троек = 0,40.
 """
 
 from __future__ import annotations
@@ -70,18 +70,17 @@ def main() -> int:
     result = run_pipeline(
         corpus,
         top_k=5,
-        threshold=0.0,
-        theta_vu_th=0.02,
-        theta_vu_tt=0.02,
-        theta_th_tt=0.02,
+        threshold=0.60,
+        theta_vu_th=0.40,
+        theta_vu_tt=0.40,
+        theta_th_tt=0.40,
         model="tfidf",
     )
 
     state = AppState(out_dir=out_dir, current_user=user, audit=audit)
     state.model = "tfidf"
-    state.tau = 0.0
-    # Тот же порог троек, что в контрольном прогоне гл. 3 (не дефолт GUI 0,85).
-    state.tau_triples = 0.02
+    state.tau = 0.60
+    state.tau_triples = 0.40
 
     window = MainWindow(state)
     # Выше дефолта 1100×700: на вкладке «Граф» добавлена панель фильтров.
@@ -112,8 +111,8 @@ def main() -> int:
         state.corpus_path = corpus_path
         state.pipeline_result = result
         state.model = "tfidf"
-        state.tau = 0.0
-        state.tau_triples = 0.02
+        state.tau = 0.60
+        state.tau_triples = 0.40
         state.processed_count = len(corpus.get("vulnerabilities") or [])
         state.match_statuses.clear()
         for match in result.get("matches_vu_th") or []:
@@ -183,8 +182,9 @@ def main() -> int:
             )
         index = SHOTS / "INDEX.md"
         index.write_text(
-            "# Скриншоты GUI СВУ (18.12.2026)\n\n"
-            "Источник: демо-корпус `sample_corpus.json`, модель TF-IDF.\n"
+            "# Скриншоты GUI СВУ (22.12.2026)\n\n"
+            "Источник: демо-корпус `sample_corpus.json`, модель TF-IDF, балл s.\n"
+            "Пороги: τ пар = 0,60, τ троек = 0,40.\n"
             "Идентификаторы тактик/техник — Приложение 11 ФСТЭК (`T2.3`, `T6.1`, `T9.2`).\n"
             "Снято: Qt `QWidget.grab()` под учёткой **specialist** (после входа; "
             "τ и смена модели недоступны, меню «Администрирование» скрыто).\n"

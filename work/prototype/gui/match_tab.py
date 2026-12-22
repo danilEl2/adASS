@@ -38,7 +38,7 @@ STATUS_LABELS = {
     "pending": "Ожидает",
 }
 
-# Цвета сходства зависят от шкалы модели: TF-IDF и SBERT дают разный косинус.
+# Цвета сходства зависят от шкалы балла s: TF-IDF и SBERT дают разный диапазон.
 COLOR_HIGH = QColor(198, 239, 206)  # зелёный
 COLOR_MID = QColor(255, 243, 176)  # жёлтый
 COLOR_LOW = QColor(220, 220, 220)  # серый
@@ -47,9 +47,9 @@ COLOR_LOW = QColor(220, 220, 220)  # серый
 def _score_color(score: float, model: str = "tfidf") -> QColor:
     key = (model or "tfidf").lower().strip()
     if key in {"sbert", "sentencerubert", "rubert", "transformer"}:
-        high, mid = 0.90, 0.88
+        high, mid = 0.9676, 0.9660
     else:
-        high, mid = 0.10, 0.07
+        high, mid = 0.80, 0.60
     if score >= high:
         return COLOR_HIGH
     if score >= mid:
@@ -152,7 +152,7 @@ class MatchTab(QWidget):
             QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
         )
         self.tau_spin.setToolTip(
-            "Порог косинуса. Для TF-IDF по умолчанию 0,07, для SBERT — 0,88. "
+            "Порог балла s. Для TF-IDF по умолчанию 0,60, для SBERT — 0,80. "
             "Значение можно изменить и нажать «Пересчитать»: выдача пар меняется. "
             "Изменение доступно учётке администратора."
         )

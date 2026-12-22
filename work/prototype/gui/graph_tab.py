@@ -301,10 +301,10 @@ class GraphTab(QWidget):
         self.tau_spin = QDoubleSpinBox()
         self.tau_spin.setRange(0.0, 1.0)
         self.tau_spin.setSingleStep(0.01)
-        self.tau_spin.setDecimals(2)
+        self.tau_spin.setDecimals(4)
         self.tau_spin.setValue(self.state.tau_triples)
         self.tau_spin.setToolTip(
-            "Порог троек по косинусу. Для TF-IDF по умолчанию 0,02, для SBERT — 0,85. "
+            "Порог троек по баллу s. Для TF-IDF по умолчанию 0,40, для SBERT — 0,9659. "
             "Этот порог применяется ко всем трём рёбрам "
             "и к чекбоксу «только вершины, входящие в тройки». "
             "Значение можно изменить и нажать «Построить». "
@@ -346,7 +346,7 @@ class GraphTab(QWidget):
         self.weight_slider.setSingleStep(1)
         self.weight_slider.setPageStep(5)
         self.weight_slider.setToolTip(
-            "Скрывает рёбра легче заданного веса (тот же косинус, что и порог τ). "
+            "Скрывает рёбра легче заданного веса (тот же балл s, что и порог τ). "
             "На демонстрационном TF-IDF оставьте 0,00: порог 0,20 убирает почти все рёбра."
         )
         self.weight_slider.valueChanged.connect(self._on_view_filter_changed)
@@ -447,7 +447,7 @@ class GraphTab(QWidget):
             f"Сводка: троек — {len(triples)} · "
             f"на экране вершин — {shown.number_of_nodes()} из {graph.number_of_nodes()} · "
             f"рёбер — {shown.number_of_edges()} из {graph.number_of_edges()} · "
-            f"τ={self.state.tau_triples:.2f}"
+            f"τ={self.state.tau_triples:.4f}"
         )
         self.export_btn.setEnabled(shown.number_of_nodes() > 0)
         self._render(shown)
@@ -608,7 +608,7 @@ class GraphTab(QWidget):
         )
         self.busy_label.setText("Построение…")
         self._set_busy(True)
-        self.status_message.emit(f"Построение графа G' с τ={tau:.2f}…")
+        self.status_message.emit(f"Построение графа G' с τ={tau:.4f}…")
 
         worker = GraphRebuildWorker(
             matches_vu_th=list(vu_th),
@@ -675,7 +675,7 @@ class GraphTab(QWidget):
             f"ниже порога={data.get('n_support', 0)}, "
             f"вершин={data.get('n_nodes', graph.number_of_nodes())}, "
             f"рёбер={data.get('n_edges', graph.number_of_edges())}, "
-            f"τ={tau:.2f}"
+            f"τ={tau:.4f}"
         )
         self.status_message.emit(msg)
 

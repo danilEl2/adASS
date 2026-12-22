@@ -18,11 +18,14 @@ from .graph_builder import build_graph, link_pairs
 from .similarity import (
     DEFAULT_TAU,
     DEFAULT_TAU_TRIPLES,
+    SCORE_BETA,
     RankedMatch,
     build_relation_matrix,
     evaluate_against_expert,
+    normalize_matrix,
     positive_score_map,
     top_k_matches,
+    uses_relative_fill,
 )
 from .vectorize import build_vector_space, save_embeddings
 
@@ -90,17 +93,40 @@ def run_pipeline(
     vu_ids, th_ids, m_vu_th = build_relation_matrix(space, "vulnerability", "threat")
     vu_ids_tt, tt_ids, m_vu_tt = build_relation_matrix(space, "vulnerability", "tactic")
     th_ids2, tt_ids2, m_th_tt = build_relation_matrix(space, "threat", "tactic")
+    m_vu_th = normalize_matrix(m_vu_th)
+    m_vu_tt = normalize_matrix(m_vu_tt)
+    m_th_tt = normalize_matrix(m_th_tt)
     scores_vu_tt = positive_score_map(vu_ids_tt, tt_ids, m_vu_tt)
     scores_th_tt = positive_score_map(th_ids2, tt_ids2, m_th_tt)
+    relative_fill = uses_relative_fill(model)
 
     matches_vu_th = top_k_matches(
-        vu_ids, th_ids, m_vu_th, "vu-th", top_k=top_k, threshold=threshold
+        vu_ids,
+        th_ids,
+        m_vu_th,
+        "vu-th",
+        top_k=top_k,
+        threshold=threshold,
+        relative_fill=relative_fill,
     )
+    # Добор слабых кандидатов — только для угроз по уязвимости (задание 21.12).
     matches_vu_tt = top_k_matches(
-        vu_ids, tt_ids, m_vu_tt, "vu-tt", top_k=top_k, threshold=threshold
+        vu_ids,
+        tt_ids,
+        m_vu_tt,
+        "vu-tt",
+        top_k=top_k,
+        threshold=threshold,
+        relative_fill=False,
     )
     matches_th_tt = top_k_matches(
-        th_ids2, tt_ids2, m_th_tt, "th-tt", top_k=top_k, threshold=threshold
+        th_ids2,
+        tt_ids2,
+        m_th_tt,
+        "th-tt",
+        top_k=top_k,
+        threshold=threshold,
+        relative_fill=False,
     )
 
     triples = link_pairs(
@@ -161,7 +187,9 @@ def run_pipeline(
             "model": model,
             "top_k": top_k,
             "tau": threshold,
-            "score": "cosine",
+            "score": "c/(c+beta)",
+            "score_beta": SCORE_BETA,
+            "relative_fill": relative_fill,
             "tau_triples": {
                 "vu_th": theta_vu_th,
                 "vu_tt": theta_vu_tt,
@@ -173,7 +201,7 @@ def run_pipeline(
 
 
 def _write_matches_md(path: Path, matches: List[RankedMatch], title: str) -> None:
-    lines = [f"# {title}", "", "| Источник | Цель | cosθ |", "| --- | --- | ---: |"]
+    lines = [f"# {title}", "", "| Источник | Цель | s |", "| --- | --- | ---: |"]
     for m in matches:
         lines.append(f"| {m.source_id} | {m.target_id} | {m.score:.4f} |")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -268,7 +296,8 @@ def export_results(result: Dict[str, Any], out_dir: Path) -> None:
         f"- model: `{params.get('model', 'tfidf')}`",
         f"- top_k: `{params.get('top_k')}`",
         f"- tau: `{params.get('tau')}`",
-        f"- score: `{params.get('score')}`",
+        f"- score: `{params.get('score')}` beta=`{params.get('score_beta')}`",
+        f"- relative_fill: `{params.get('relative_fill')}`",
         f"- tau_triples: `{params.get('tau_triples')}`",
         f"- seed: `{params.get('seed')}`",
         "",

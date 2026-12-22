@@ -710,7 +710,7 @@ class LoadTab(QWidget):
         if triples == 0:
             empty_hint = (
                 f"\nТроек нет при τ={self.state.tau:.2f} "
-                f"(тройки — {self.state.tau_triples:.2f}). "
+                f"(тройки — {self.state.tau_triples:.4f}). "
                 "Снизьте порог на «Сопоставлении» и «Графе» и пересчитайте."
             )
         QMessageBox.information(

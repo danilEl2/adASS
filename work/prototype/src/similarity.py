@@ -9,28 +9,33 @@ import numpy as np
 
 from .vectorize import VectorSpace, cosine_matrix, subset_rows
 
-# Порог сравнивается с косинусом L2-нормированных векторов, без пересчёта шкалы.
-# TF-IDF на демо: рабочие пары около 0,07–0,13; 0,70 не оставляет ни одной пары.
-# SBERT: косинус лежит около 0,79–0,91, поэтому порог 0,70 пары не отсекает.
-DEFAULT_TAU = 0.07
-DEFAULT_TAU_TRIPLES = 0.02
+# Нормировка сырого косинуса: s(c) = c / (c + β), строго возрастает, s(0)=0.
+# Порог и выдача сравниваются с баллом s, не с сырым косинусом.
+# TF-IDF на демо: рабочие пары s около 0,70–0,90; τ = 0,60 оставляет кандидатов.
+# SBERT: s лежит около 0,966–0,968, поэтому абсолютный τ = 0,80 пары не отсекает.
+SCORE_BETA = 0.03
+DEFAULT_TAU = 0.60
+DEFAULT_TAU_TRIPLES = 0.40
+SBERT_RELATIVE_MIN = 0.60
 
 _MODEL_TAU = {
-    "tfidf": 0.07,
-    "tf-idf": 0.07,
-    "sbert": 0.88,
-    "sentencerubert": 0.88,
-    "rubert": 0.88,
-    "transformer": 0.88,
+    "tfidf": 0.60,
+    "tf-idf": 0.60,
+    "sbert": 0.80,
+    "sentencerubert": 0.80,
+    "rubert": 0.80,
+    "transformer": 0.80,
 }
+# Эквивалент прежних порогов косинуса 0,02 / 0,85 на шкале s.
 _MODEL_TAU_TRIPLES = {
-    "tfidf": 0.02,
-    "tf-idf": 0.02,
-    "sbert": 0.85,
-    "sentencerubert": 0.85,
-    "rubert": 0.85,
-    "transformer": 0.85,
+    "tfidf": 0.40,
+    "tf-idf": 0.40,
+    "sbert": 0.9659,
+    "sentencerubert": 0.9659,
+    "rubert": 0.9659,
+    "transformer": 0.9659,
 }
+_SBERT_KEYS = {"sbert", "sentencerubert", "rubert", "transformer"}
 
 
 def _model_key(model: str | None) -> str:
@@ -45,6 +50,27 @@ def default_tau(model: str | None = "tfidf") -> float:
 def default_tau_triples(model: str | None = "tfidf") -> float:
     """Порог троек по умолчанию для модели."""
     return float(_MODEL_TAU_TRIPLES.get(_model_key(model), DEFAULT_TAU_TRIPLES))
+
+
+def uses_relative_fill(model: str | None) -> bool:
+    """Добор слабых кандидатов VU–TH нужен SBERT: абсолютный порог top-k не режет."""
+    return _model_key(model) in _SBERT_KEYS
+
+
+def normalize_score(cosine: float) -> float:
+    """Нормированный балл s(c) = c / (c + 0,03)."""
+    c = float(cosine)
+    if c < 0.0:
+        c = 0.0
+    elif c > 1.0:
+        c = 1.0
+    return c / (c + SCORE_BETA)
+
+
+def normalize_matrix(matrix: np.ndarray) -> np.ndarray:
+    """Та же нормировка по всем элементам матрицы косинусов."""
+    clipped = np.clip(matrix, 0.0, 1.0)
+    return clipped / (clipped + SCORE_BETA)
 
 
 @dataclass
@@ -89,12 +115,17 @@ def top_k_matches(
     relation: str,
     top_k: int = 10,
     threshold: float = 0.0,
+    *,
+    relative_fill: bool = False,
+    relative_min: float = SBERT_RELATIVE_MIN,
 ) -> List[RankedMatch]:
     matches: List[RankedMatch] = []
+    extra_k = max(int(top_k), 0)
     for i, src in enumerate(left_ids):
         row = matrix[i]
         order = np.argsort(-row)
         taken = 0
+        kept_scores: List[float] = []
         for j in order:
             score = float(row[j])
             # Ноль — нет общих признаков; в выдачу не берём даже при пороге 0.
@@ -108,9 +139,36 @@ def top_k_matches(
                     relation=relation,
                 )
             )
+            kept_scores.append(score)
             taken += 1
             if taken >= top_k:
                 break
+        # Если абсолютный порог не снял ни одного из top-k, добираем следующих
+        # кандидатов с меньшим сходством, но не ниже relative_min.
+        if (
+            relative_fill
+            and extra_k > 0
+            and taken >= top_k
+            and kept_scores
+            and all(s >= threshold for s in kept_scores)
+        ):
+            extra = 0
+            start = taken
+            for j in order[start:]:
+                score = float(row[j])
+                if score <= 0.0 or score < relative_min:
+                    break
+                matches.append(
+                    RankedMatch(
+                        source_id=src,
+                        target_id=right_ids[j],
+                        score=score,
+                        relation=relation,
+                    )
+                )
+                extra += 1
+                if extra >= extra_k:
+                    break
     return matches
 
 

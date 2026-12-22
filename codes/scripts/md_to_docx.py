@@ -53,8 +53,9 @@ GLAVA3 = [
     "glava3/3.1_experiment_method.md",
     "glava3/3.2_results.md",
     "glava3/3.3_efficiency.md",
-    "glava3/3.4_deployment.md",
-    "glava3/3.5_conclusions.md",
+    "glava3/3.4_efficiency.md",
+    "glava3/3.5_deployment.md",
+    "glava3/3.6_conclusions.md",
 ]
 PRILOZHENIE_B = [
     "prilozheniya/B_rukovodstvo_operatora.md",
@@ -64,6 +65,9 @@ PRILOZHENIE_V = [
 ]
 PRILOZHENIE_G = [
     "prilozheniya/G_listings.md",
+]
+PRILOZHENIE_D = [
+    "prilozheniya/D_otchety_sopostavleniya.md",
 ]
 
 
@@ -316,15 +320,15 @@ def add_figure(doc: Document, image_path: Path, *, alt: str = "") -> None:
 
 
 def add_caption(doc: Document, text: str) -> None:
-    """Подпись к рисунку: курсив, по центру."""
-    add_para(
-        doc,
-        text,
-        size=12,
-        italic=True,
-        align=WD_ALIGN_PARAGRAPH.CENTER,
-        space_after=10,
-    )
+    """Подпись к рисунку: курсив, по центру; инлайн-формулы — OMML."""
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_after = Pt(10)
+    p.paragraph_format.line_spacing = 1.5
+    _append_rich_fragment(p, text, size=12)
+    for run in p.runs:
+        run.italic = True
+        run.font.size = Pt(12)
 
 
 def add_rich_para(doc: Document, text: str, *, size: int = 14, first_line_indent: bool = True) -> None:
@@ -512,6 +516,11 @@ def main() -> None:
         PRILOZHENIE_G,
         "ПРИЛОЖЕНИЕ Г. ЛИСТИНГИ ОСНОВНЫХ ПРОГРАММНЫХ МОДУЛЕЙ",
         out / "Prilozhenie_G_Listings.docx",
+    )
+    build(
+        PRILOZHENIE_D,
+        "ПРИЛОЖЕНИЕ Д. ОТЧЕТЫ СОПОСТАВЛЕНИЯ",
+        out / "Prilozhenie_D_Otchety_sopostavleniya.docx",
     )
 
     doc = new_doc()

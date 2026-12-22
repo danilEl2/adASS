@@ -44,13 +44,13 @@ def main(argv: list[str] | None = None) -> int:
         dest="tau",
         type=float,
         default=None,
-        help="Порог косинуса для пар VU–TH (по умолчанию 0.07 для TF-IDF и 0.88 для SBERT)",
+        help="Порог балла s для пар VU–TH (по умолчанию 0.60 для TF-IDF и 0.80 для SBERT)",
     )
     parser.add_argument(
         "--tau_triples",
         type=float,
         default=None,
-        help="Порог троек по косинусу; задаёт vu-th, vu-tt и th-tt (по умолчанию 0.02 / 0.85)",
+        help="Порог троек по баллу s; задаёт vu-th, vu-tt и th-tt (по умолчанию 0.40 / 0.9659)",
     )
     parser.add_argument("--theta-vu-th", type=float, default=None)
     parser.add_argument("--theta-vu-tt", type=float, default=None)

@@ -57,12 +57,30 @@ _BDU_YEAR_RE = re.compile(r"BDU:(\d{4})-", re.IGNORECASE)
 REPORT_FILTER_ALL = "Все отчёты"
 
 
-def _score_color(score: float) -> QColor:
-    if score >= 0.8:
+def _score_color(score: float, model: str = "tfidf") -> QColor:
+    key = (model or "tfidf").lower().strip()
+    if key in {"sbert", "sentencerubert", "rubert", "transformer"}:
+        high, mid = 0.9676, 0.9660
+    else:
+        high, mid = 0.80, 0.60
+    if score >= high:
         return COLOR_HIGH
-    if score >= 0.7:
+    if score >= mid:
         return COLOR_MID
     return COLOR_LOW
+
+
+def _score_class(score: float, model: str = "tfidf") -> str:
+    key = (model or "tfidf").lower().strip()
+    if key in {"sbert", "sentencerubert", "rubert", "transformer"}:
+        high, mid = 0.9676, 0.9660
+    else:
+        high, mid = 0.80, 0.60
+    if score >= high:
+        return "hi"
+    if score >= mid:
+        return "mid"
+    return "lo"
 
 
 def _entity_year(entity: dict[str, Any] | None, entity_id: str) -> int | None:
@@ -494,7 +512,7 @@ class ReportTab(QWidget):
                 QTableWidgetItem(row["tt"] or "—"),
             ]
             items[3].setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            items[3].setBackground(_score_color(row["score"]))
+            items[3].setBackground(_score_color(row["score"], self.state.model))
             for col, item in enumerate(items):
                 self.table.setItem(i, col, item)
 
@@ -633,7 +651,7 @@ class ReportTab(QWidget):
             "</tr></thead><tbody>",
         ]
         for r in rows:
-            cls = "hi" if r["score"] >= 0.8 else ("mid" if r["score"] >= 0.7 else "lo")
+            cls = _score_class(r["score"], self.state.model)
             lines.append(
                 "<tr>"
                 f"<td>{r['vu_id']}</td>"
