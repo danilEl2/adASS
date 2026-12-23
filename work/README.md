@@ -16,7 +16,8 @@
 
 Черновики: `localdocs/glava2/`, `localdocs/glava3/`.  
 Источники структуры/аналитики: `codes/extracted/`.  
-Пересборка docx: `python codes/scripts/md_to_docx.py`.
+Внутренние копии `Glava_*.docx` / `Prilozhenie_*.docx`: `python codes/scripts/md_to_docx.py`.  
+Пакет Ады с русскими именами файлов этим скриптом не пересобирать: править текст в её docx (`python codes/scripts/patch_docx_text.py`) и сверять оформление (`python codes/scripts/check_docx_preserve.py`).
 
 ## Быстрый старт прототипа
 

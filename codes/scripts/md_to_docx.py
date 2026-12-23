@@ -1,4 +1,8 @@
-"""Сборка localdocs/*.md → work/*.docx."""
+"""Сборка localdocs/*.md → work/*.docx.
+
+Пишет только латинские сдаваемые копии (Glava_*.docx, Prilozhenie_*.docx).
+Пакет Ады с русскими именами и каталоги input/, work/ДД.ММ.ГГГГ/ не трогает.
+"""
 
 from __future__ import annotations
 
@@ -70,10 +74,28 @@ PRILOZHENIE_D = [
     "prilozheniya/D_otchety_sopostavleniya.md",
 ]
 
+ADA_PACKAGE_NAMES = {
+    "2. Конструкторская часть.docx",
+    "3. Экспериментальная часть.docx",
+    "Приложение Б. Руководство оператора.docx",
+    "Приложение В. Инструкция по развертыванию.docx",
+    "Приложение Г. Листинг.docx",
+    "Приложение Д. Отчеты сопоставления.docx",
+}
+DATE_DIR_RE = re.compile(r"^\d{2}\.\d{2}\.\d{2,4}$")
+
+
+def _set_rfonts(rfonts, name: str) -> None:
+    rfonts.set(qn("w:ascii"), name)
+    rfonts.set(qn("w:hAnsi"), name)
+    rfonts.set(qn("w:cs"), name)
+    rfonts.set(qn("w:eastAsia"), name)
+
 
 def set_run_font(run, name: str = "Times New Roman", size: int = 14, bold: bool = False, italic: bool = False) -> None:
     run.font.name = name
-    run._element.rPr.rFonts.set(qn("w:eastAsia"), name)
+    rpr = run._element.get_or_add_rPr()
+    _set_rfonts(rpr.get_or_add_rFonts(), name)
     run.font.size = Pt(size)
     run.bold = bold
     run.italic = italic
@@ -469,8 +491,50 @@ def new_doc() -> Document:
     style = doc.styles["Normal"]
     style.font.name = "Times New Roman"
     style.font.size = Pt(14)
-    style._element.rPr.rFonts.set(qn("w:eastAsia"), "Times New Roman")
+    rpr = style.element.get_or_add_rPr()
+    _set_rfonts(rpr.get_or_add_rFonts(), "Times New Roman")
+    # Иначе пустые runs и OMML наследуют Calibri 11 / en-US шаблона python-docx.
+    styles_elm = doc.styles.element
+    nsmap_w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    doc_defaults = styles_elm.find(qn("w:docDefaults"))
+    if doc_defaults is not None:
+        rpr_default = doc_defaults.find(qn("w:rPrDefault"))
+        if rpr_default is not None:
+            rpr_elm = rpr_default.find(qn("w:rPr"))
+            if rpr_elm is None:
+                rpr_elm = parse_xml(f'<w:rPr xmlns:w="{nsmap_w}"/>')
+                rpr_default.append(rpr_elm)
+            rfonts = rpr_elm.find(qn("w:rFonts"))
+            if rfonts is None:
+                rfonts = parse_xml(f'<w:rFonts xmlns:w="{nsmap_w}"/>')
+                rpr_elm.append(rfonts)
+            _set_rfonts(rfonts, "Times New Roman")
+            for tag, val in (("w:sz", "28"), ("w:szCs", "28")):
+                node = rpr_elm.find(qn(tag))
+                if node is None:
+                    node = parse_xml(f'<{tag} xmlns:w="{nsmap_w}" w:val="{val}"/>')
+                    rpr_elm.append(node)
+                else:
+                    node.set(qn("w:val"), val)
+            lang = rpr_elm.find(qn("w:lang"))
+            if lang is None:
+                lang = parse_xml(f'<w:lang xmlns:w="{nsmap_w}"/>')
+                rpr_elm.append(lang)
+            lang.set(qn("w:val"), "ru-RU")
+            lang.set(qn("w:eastAsia"), "ru-RU")
     return doc
+
+
+def assert_safe_out_dir(out: Path) -> None:
+    resolved = out.resolve()
+    parts = {p.lower() for p in resolved.parts}
+    if "input" in parts:
+        raise SystemExit("md_to_docx.py не пишет в input/")
+    if DATE_DIR_RE.match(resolved.name):
+        raise SystemExit(
+            "md_to_docx.py не пишет в каталог пакета Ады "
+            f"({resolved.name}). Текст пакета правьте patch_docx_text.py."
+        )
 
 
 def build(files: list[str], title: str, out_path: Path) -> None:
@@ -490,6 +554,12 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=OUT, help="Каталог вывода (по умолчанию work/)")
     args = parser.parse_args()
     out: Path = args.out
+    assert_safe_out_dir(out)
+    for name in ADA_PACKAGE_NAMES:
+        if (out / name).exists() and out.resolve() != OUT.resolve():
+            raise SystemExit(
+                f"в {out} лежит пакет Ады ({name}); md_to_docx.py его не перезаписывает"
+            )
 
     build(
         GLAVA1,

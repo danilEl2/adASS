@@ -17,6 +17,8 @@ SCORE_BETA = 0.03
 DEFAULT_TAU = 0.60
 DEFAULT_TAU_TRIPLES = 0.40
 SBERT_RELATIVE_MIN = 0.60
+# Для каждой VU оставляем пары с s ≥ s_max − Δ: абсолютный 0,80 хвост SBERT не режет.
+SBERT_RELATIVE_DELTA = 0.002
 
 _MODEL_TAU = {
     "tfidf": 0.60,
@@ -55,6 +57,13 @@ def default_tau_triples(model: str | None = "tfidf") -> float:
 def uses_relative_fill(model: str | None) -> bool:
     """Добор слабых кандидатов VU–TH нужен SBERT: абсолютный порог top-k не режет."""
     return _model_key(model) in _SBERT_KEYS
+
+
+def relative_delta_for(model: str | None) -> float | None:
+    """Относительный зазор Δ для SBERT; у TF-IDF относительный порог не применяется."""
+    if _model_key(model) in _SBERT_KEYS:
+        return SBERT_RELATIVE_DELTA
+    return None
 
 
 def normalize_score(cosine: float) -> float:
@@ -118,18 +127,29 @@ def top_k_matches(
     *,
     relative_fill: bool = False,
     relative_min: float = SBERT_RELATIVE_MIN,
+    relative_delta: float | None = None,
 ) -> List[RankedMatch]:
     matches: List[RankedMatch] = []
     extra_k = max(int(top_k), 0)
+    use_relative = relative_delta is not None and float(relative_delta) >= 0.0
+    delta = float(relative_delta) if use_relative else 0.0
     for i, src in enumerate(left_ids):
         row = matrix[i]
         order = np.argsort(-row)
+        s_max = float(np.max(row)) if row.size else 0.0
+        # Абсолютный τ и относительный s_max − Δ действуют вместе.
+        row_threshold = float(threshold)
+        fill_floor = float(relative_min)
+        if use_relative and s_max > 0.0:
+            rel_floor = s_max - delta
+            row_threshold = max(row_threshold, rel_floor)
+            fill_floor = max(fill_floor, rel_floor)
         taken = 0
         kept_scores: List[float] = []
         for j in order:
             score = float(row[j])
             # Ноль — нет общих признаков; в выдачу не берём даже при пороге 0.
-            if score <= 0.0 or score < threshold:
+            if score <= 0.0 or score < row_threshold:
                 break
             matches.append(
                 RankedMatch(
@@ -144,7 +164,7 @@ def top_k_matches(
             if taken >= top_k:
                 break
         # Если абсолютный порог не снял ни одного из top-k, добираем следующих
-        # кандидатов с меньшим сходством, но не ниже relative_min.
+        # кандидатов с меньшим сходством, но не ниже fill_floor.
         if (
             relative_fill
             and extra_k > 0
@@ -156,7 +176,7 @@ def top_k_matches(
             start = taken
             for j in order[start:]:
                 score = float(row[j])
-                if score <= 0.0 or score < relative_min:
+                if score <= 0.0 or score < fill_floor:
                     break
                 matches.append(
                     RankedMatch(

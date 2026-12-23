@@ -24,6 +24,7 @@ from .similarity import (
     evaluate_against_expert,
     normalize_matrix,
     positive_score_map,
+    relative_delta_for,
     top_k_matches,
     uses_relative_fill,
 )
@@ -99,6 +100,7 @@ def run_pipeline(
     scores_vu_tt = positive_score_map(vu_ids_tt, tt_ids, m_vu_tt)
     scores_th_tt = positive_score_map(th_ids2, tt_ids2, m_th_tt)
     relative_fill = uses_relative_fill(model)
+    relative_delta = relative_delta_for(model)
 
     matches_vu_th = top_k_matches(
         vu_ids,
@@ -108,6 +110,7 @@ def run_pipeline(
         top_k=top_k,
         threshold=threshold,
         relative_fill=relative_fill,
+        relative_delta=relative_delta,
     )
     # Добор слабых кандидатов — только для угроз по уязвимости (задание 21.12).
     matches_vu_tt = top_k_matches(
@@ -190,6 +193,7 @@ def run_pipeline(
             "score": "c/(c+beta)",
             "score_beta": SCORE_BETA,
             "relative_fill": relative_fill,
+            "relative_delta": relative_delta,
             "tau_triples": {
                 "vu_th": theta_vu_th,
                 "vu_tt": theta_vu_tt,
@@ -298,6 +302,7 @@ def export_results(result: Dict[str, Any], out_dir: Path) -> None:
         f"- tau: `{params.get('tau')}`",
         f"- score: `{params.get('score')}` beta=`{params.get('score_beta')}`",
         f"- relative_fill: `{params.get('relative_fill')}`",
+        f"- relative_delta: `{params.get('relative_delta')}`",
         f"- tau_triples: `{params.get('tau_triples')}`",
         f"- seed: `{params.get('seed')}`",
         "",

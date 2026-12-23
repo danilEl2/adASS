@@ -26,9 +26,9 @@
 | 2.16 UI граф | `png/fig_2_14_ui_graph.png` | скрин GUI `gui-screenshots/04_graf.png` | п. 2.7 |
 | 2.17 Мониторинг | `png/fig_2_15_monitoring.png` | `puml/fig_2_15_monitoring.puml` | п. 2.9 |
 | 3.1 Граф демо TF-IDF | `png/fig_3_1_graph_tfidf_demo.png` | `scenario.graphml` прогона `pravocka_2026-12-22_tfidf_demo` | п. 3.2 |
-| 3.2 Граф демо SBERT | `png/fig_3_2_graph_sbert_demo.png` | `scenario.graphml` прогона `pravocka_2026-12-22b_sbert_demo` | п. 3.2 |
+| 3.2 Граф демо SBERT | `png/fig_3_2_graph_sbert_demo.png` | `scenario.graphml` прогона `pravki_2026-12-23_sbert_demo` | п. 3.2 |
 | 3.3 Граф расширенный TF-IDF | `png/fig_3_3_graph_tfidf_ext.png` | `scenario.graphml` прогона `pravocka_2026-12-22_tfidf_ext` | п. 3.3 |
-| 3.4 Граф расширенный SBERT | `png/fig_3_4_graph_sbert_ext.png` | `scenario.graphml` прогона `pravocka_2026-12-22b_sbert_ext` | п. 3.3 |
+| 3.4 Граф расширенный SBERT | `png/fig_3_4_graph_sbert_ext.png` | `scenario.graphml` прогона `pravki_2026-12-23_sbert_ext` | п. 3.3 |
 | 3.5 Сетевой график | `png/fig_3_1_network.png` | `puml/fig_3_1_network.puml` | п. 3.5 |
 
 ## Пересборка PNG

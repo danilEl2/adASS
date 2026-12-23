@@ -44,7 +44,8 @@ def main(argv: list[str] | None = None) -> int:
         dest="tau",
         type=float,
         default=None,
-        help="Порог балла s для пар VU–TH (по умолчанию 0.60 для TF-IDF и 0.80 для SBERT)",
+        help="Порог балла s для пар VU–TH (по умолчанию 0.60 для TF-IDF и 0.80 для SBERT). "
+        "Для SBERT дополнительно действует относительный порог s_max − 0.002",
     )
     parser.add_argument(
         "--tau_triples",
