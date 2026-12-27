@@ -41,7 +41,13 @@ python ensure_env.py
 Нативный GUI на **PySide6** (без Electron / Tkinter / Kivy / веб): вход → четыре вкладки (загрузка, сопоставление, отчёты, граф сценария G').  
 Конвейер `src/` (`preprocess` / `vectorize` / `similarity` / `graph_builder` / `pipeline`) вызывается как библиотека; алгоритмы и пороги по умолчанию не дублируются.
 
-**Роли:** GUI — специалист по ИБ; CLI (`python -m src.cli`) — администратор и ИТ-развёртывание / сборка корпусов. Настройка \(\tau\) — на учётке admin. Совмещение ролей допускается (`admin` = admin+specialist).
+**Роли и доступ:**
+
+- `specialist` — загрузка готовых корпусов, сопоставление с TF-IDF, подтверждение и отклонение связей, отчёты и построение графа. Изменение порогов пар и троек, пересчёт и загрузка XML БДУ (vulxml) недоступны.
+- `admin` — функции специалиста, настройка порогов пар и троек, пересчёт, загрузка XML БДУ, управление учётными записями и просмотр журнала аудита. Учётная запись совмещает роли администратора и специалиста.
+- CLI (`python -m src.cli`) — запуск конвейера из командной строки без запроса пароля. Модель и параметры сопоставления задаются аргументами командной строки.
+
+В GUI для `specialist` до первой загрузки список моделей активен. При запуске загрузки программа принудительно устанавливает TF-IDF, после загрузки выбор модели блокируется.
 
 **Учётки / аудит (без СУБД):** `data/users.json` + `out/audit_log.jsonl` (`src.auth_store`, `src.audit_log`). Демо: `admin`/`admin`, `specialist`/`specialist`.
 
@@ -99,10 +105,10 @@ python -m gui.main
 
 ### Порядок работы
 
-1. **Загрузка** — JSON-корпус (`data/sample_corpus.json`, `extended_corpus.json`, `scanoval_corpus.json`, …) или частичная выгрузка VU/TH/TT (JSON/CSV) / **HTML ScanOVAL** (автотип «Уязвимости»; фильтры риска / Top-N / уникальные BDU); модель TF-IDF / ruBERT / SBERT; «Загрузить» в фоне (`QThread`); прогресс и счётчики.
-2. **Сопоставление** — список VU, карточка, кандидаты; порог τ и «Пересчитать»; подтвердить/отклонить (в т.ч. пакетно); «Сохранить изменения» → JSON в `out/`.
-3. **Отчёты** — фильтры (статус / объект / период VU; для ScanOVAL — **№ отчёта** и **дата скана** из `corpus.meta`), сводка с метаданными выгрузки; «Экспорт в CSV», печать/PDF.
-4. **Граф** — G' (VU–TT–TH), легенда цветов, τ для троек, экспорт GraphML / PNG / HTML (pyvis).
+1. **Загрузка** — готовый JSON-корпус (`data/sample_corpus.json`, `data/extended_corpus.json`, `data/bdu_corpus.json`, `data/scanoval_corpus.json`), частичная выгрузка VU/TH/TT (JSON/CSV) или HTML ScanOVAL. Для HTML ScanOVAL автоматически устанавливается тип **«Корпус (VU+TH+TT)»**; доступны фильтры риска, Top-N и уникальности BDU. Для специалиста при загрузке устанавливается TF-IDF. Кнопка **«Загрузить»** запускает обработку в фоне (`QThread`). После завершения открываются вкладка **«Сопоставление»** и информационное окно **«Загрузка»**.
+2. **Сопоставление** — список VU, карточка, кандидаты; кнопки **«Подтвердить выбранные»**, **«Отклонить выбранные»**, **«Подтвердить все (≥τ)»**. Кнопка **«Сохранить изменения»** сохраняет решения в `out/match_validation.json`. Изменение порога пар τ и кнопка **«Пересчитать»** доступны администратору.
+3. **Отчёты** — фильтры по статусу, объекту и периоду VU; для ScanOVAL — **«№ отчёта»** и **«Дата скана»** из `corpus.meta`. На вкладке отображаются метаданные отчёта ScanOVAL. Доступны **«Экспорт в CSV»** и **«Печать / PDF»**.
+4. **Граф** — граф G' (VU–TT–TH), цветовая легенда, кнопки **«Построить»** и **«Экспорт»**. Изменение порога троек τ доступно администратору. Форматы экспорта: GraphML, PNG и HTML (pyvis).
 
 Цвета сходства считаются по баллу \(s = c/(c+0{,}03)\): для TF-IDF зелёный ≥ 0,80, жёлтый 0,60–0,80, серый &lt; 0,60; для SBERT зелёный ≥ 0,9676, жёлтый 0,9660–0,9676, серый &lt; 0,9660. Сообщения об ошибках — на русском.
 
@@ -118,6 +124,17 @@ python -m gui.main
 python -m src.cli --data data/sample_corpus.json --out out --model tfidf --top_k 5
 ```
 
+CLI запускается без запроса пароля. Основные параметры:
+
+| Параметр | Назначение |
+| --- | --- |
+| `--data` | Входной JSON-корпус |
+| `--out` | Каталог результатов |
+| `--model` | Модель векторизации: `tfidf`, `rubert` или `sbert` |
+| `--tau` | Порог сопоставления пар |
+| `--tau_triples` | Порог формирования троек |
+| `--top_k` | Параметр top-k для ранжирования кандидатов |
+
 Порог сравнивается с баллом \(s = c/(c+0{,}03)\). Если `--tau` и `--tau_triples` не заданы, CLI и GUI берут значения модели: TF-IDF — \(\tau = 0{,}60\) и порог троек \(0{,}40\); SBERT — \(\tau = 0{,}80\), относительный порог \(s_{\max}-0{,}002\) и порог троек \(0{,}9659\) (перевод косинуса \(0{,}85\)). Для SBERT, если все top-k кандидатов не ниже абсолютного порога, в выдачу добавляются следующие по рангу кандидаты с \(s \ge 0{,}60\) и не ниже \(s_{\max}-0{,}002\), ещё не больше top-k штук. В GUI администратор меняет порог пар на вкладке «Сопоставление» с шагом 0,01 и порог троек на вкладке «Граф» с четырьмя знаками после запятой.
 
 Ожидаемые ориентиры на демо-корпусе (TF-IDF, \(\tau = 0{,}60\), порог троек \(0{,}40\)):
@@ -128,18 +145,41 @@ python -m src.cli --data data/sample_corpus.json --out out --model tfidf --top_k
 | Precision | 0,583 |
 | Recall | 0,875 |
 | F1 | 0,700 |
+| MRR | 0,833 |
 | Тройки | 27 |
 | Граф | 19 вершин / 46 рёбер |
 
-Ориентир снят 22.12.2026 на `data/sample_corpus.json` (6 VU, 10 TH, 5 TT), каталог `out/pravocka_2026-12-22_tfidf_demo/`.
+Исходный контрольный прогон выполнен 22.12.2026 на `data/sample_corpus.json` (6 VU, 10 TH, 5 TT), каталог `out/pravocka_2026-12-22_tfidf_demo/`. Повторная проверка 27.12.2026 на Windows с системным Python 3.11.0 подтвердила контрольные показатели TF-IDF.
 
 Сравните выдачу с `expert_links` в `data/sample_corpus.json` и сводкой `out/summary.md`.
+
+### Результаты перепроверки CLI 27.12.2026
+
+Стенд: Windows, системный Python 3.11.0, без `.venv`. Для SBERT использованы веса из локального кэша.
+
+| Модель | Корпус | Accuracy | Precision | Recall | F1 | MRR | Троек | Граф: вершины / рёбра |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| TF-IDF | `sample_corpus.json` | 0,900 | 0,583 | 0,875 | 0,700 | 0,833 | 27 | 19 / 46 |
+| TF-IDF | `extended_corpus.json` | 0,930 | 0,364 | 0,160 | 0,222 | 0,250 | 12 | 23 / 31 |
+| TF-IDF | `bdu_corpus.json` | 0,992 | 0 | 0 | 0 | 0 | 360 | 137 / 567 |
+| TF-IDF | `scanoval_corpus.json` | 0,993 | 0 | 0 | 0 | 0 | 157 | 122 / 312 |
+| SBERT | `sample_corpus.json` | 0,800 | 0,333 | 0,500 | 0,400 | 0,542 | 86 | 18 / 86 |
+
+Для SBERT на демо-корпусе использован порог пар τ = 0,80.
+
+**Интерпретация метрик.** Для оценки качества сопоставления используются размеченные `sample_corpus.json` и `extended_corpus.json`. В поставляемых `bdu_corpus.json` и `scanoval_corpus.json` экспертная разметка отсутствует. Выводимые для них значения Accuracy, Precision, Recall, F1 и MRR нельзя использовать для оценки качества сопоставления. Эти корпуса позволяют проверить выполнение конвейера, формирование троек и построение графа.
 
 ## Негативные проверки
 
 ```powershell
 python -m src.negative_tests
 ```
+
+Результаты сохраняются в `out/negative_tests.md`. В контрольном прогоне 27.12.2026 команда завершилась с кодом `0`; строки `FAIL` в отчёте отсутствовали.
+
+При наличии локальных данных в `../../input/bdu/` проверки `vullist` и сборки корпуса из частичных данных (C4) завершились со статусом `OK`. При отсутствии необходимых внешних данных отдельные проверки могут получить статус `SKIP`.
+
+Отдельно подтверждено, что CLI при отсутствии входного файла или при значении `--tau 1.5` завершается с кодом `1` и выводит сообщение об ошибке на русском языке.
 
 ## Выход (`out/`)
 
@@ -159,13 +199,15 @@ python -m src.negative_tests
 
 | Файл | Содержание |
 | --- | --- |
-| `data/sample_corpus.json` | Демо-корпус 6 VU / 10 TH / 5 TT + `expert_links` |
-| `data/bdu_corpus.json` | Выборка БДУ: 50 VU / 243 TH / 10 TT (без expert_links) |
-| `data/extended_corpus.json` | Расширенный: 16 VU / 25 TH / 10 TT + 25 `expert_links` |
-| `data/scanoval_corpus.json` | Корпус из HTML ScanOVAL + thrlist + tactics (S3; пересборка — `import_scanoval --corpus`) |
+| `data/sample_corpus.json` | Демо-корпус: 6 VU / 10 TH / 5 TT, 8 `expert_links` |
+| `data/bdu_corpus.json` | Выборка БДУ из поставки: 50 VU / 243 TH / 10 тактик (TT), без экспертной разметки |
+| `data/extended_corpus.json` | Расширенный корпус: 16 VU / 25 TH / 10 TT, 25 `expert_links` |
+| `data/scanoval_corpus.json` | Корпус из HTML ScanOVAL + thrlist + `tactics.json`: 50 VU / 243 TH / 145 TT, без экспертной разметки (S3; пересборка — `import_scanoval --corpus`) |
 | `data/fixtures/scanoval_mini.html` | Мини-фикстура отчёта для негативных тестов (S7) |
 | `data/tactics.json` | Т1–Т10 + 145 техник (Приложение 11 Методики ФСТЭК). В отчётах, графе и `out/*.csv` выводятся эти обозначения (`T2`, `T2.3`), не внутренние `TT.02` |
 | `data/techniques.csv` | Плоская выгрузка техник для таблиц/импорта |
+
+**Состав TT при импорте БДУ.** Готовый `data/bdu_corpus.json` содержит 10 тактик. При повторной сборке через `src.import_bdu` с `--vul-limit 50` в прогоне 27.12.2026 получено 50 VU / 243 TH / 145 техник (TT). Одинаковый состав получен при импорте из XML БДУ и из `vullist.xlsx` с параметром `--from-vullist`. В обе выборки вошли все 6 демо-ID.
 
 Пересборка тактик из HTML (нужен `beautifulsoup4`):
 
@@ -206,15 +248,15 @@ python -m src.converters ../../input/ScanOval_Report_….html --corpus --risk cr
 | Уязвимости БДУ | `vullist.xlsx` | `converters.bdu.convert_vullist` / `import_bdu --from-vullist` | VU; `--corpus` → полный | есть (C2) |
 | Тактики/техники | `tactics.json` (прил. 11) | `import_bdu.load_tactics_for_corpus` | сторона TT (склейка) | есть |
 | ScanOVAL (хост) | HTML-отчёт | `converters.scanoval` / `import_scanoval` | VU; `--corpus` → полный | есть (C5) |
-| XML в GUI | `*.xml` / `*.xml.gz` | `convert_to_corpus(VULXML)` + GUI | VU или полный (тип «Корпус») | есть (C3) |
+| XML БДУ в GUI | `*.xml` / `*.xml.gz` | `convert_to_corpus(VULXML)` + GUI | VU или полный корпус (тип «Корпус»); загрузка доступна администратору | есть (C3) |
 | OVAL / сканеры РФ | `oval_definitions` / `oval_results` XML | `converters.oval` / `import_oval` | VU; `--corpus` → полный | есть (C6) |
 
 **Ограничения:** офлайн; полные дампы БДУ/HTML ScanOVAL **не** в git; конвертеры только нормализуют в JSON.
 
-Импортёр БДУ → корпус (нужны локальные `../../input/bdu/thrlist.xlsx` и `vulxml.xml.gz`):
+Импортёр БДУ → новый корпус (нужны локальные `../../input/bdu/thrlist.xlsx` и `../../input/bdu/vulxml.xml.gz`). В примере результат импорта сохраняется в `out/bdu_corpus.json` отдельно от поставляемого `data/bdu_corpus.json`:
 
 ```powershell
-python -m src.import_bdu --vul-limit 50 --out data/bdu_corpus.json
+python -m src.import_bdu --vul-limit 50 --out out/bdu_corpus.json
 python -m src.build_extended_corpus --out data/extended_corpus.json
 python -m src.cli --data data/extended_corpus.json --out out/extended --model tfidf
 ```
@@ -233,7 +275,9 @@ python -m src.converters ../../input/bdu/vulxml.xml.gz --corpus --limit 50 --out
 python -m src.converters data/fixtures/vulxml_mini.xml --limit 2 --out out/vulxml_mini.json
 ```
 
-В GUI: выберите `vulxml.xml` / `vulxml.xml.gz` → тип **«Уязвимости (VU)»** (авто) или **«Корпус (VU+TH+TT)»** (сборка с thrlist + `tactics.json`, Top-N = лимит VU). Нужны локальные `input/bdu/thrlist.xlsx` и `data/tactics.json`.
+В GUI загрузка XML БДУ (vulxml) доступна администратору. Для пользователя `specialist` загрузка vulxml заблокирована. Тип **«Уязвимости (VU)»** используется для выборки VU, тип **«Корпус (VU+TH+TT)»** — для сборки полного корпуса с добавлением TH и TT из локальных `../../input/bdu/thrlist.xlsx` и `data/tactics.json`. Top-N задаёт лимит VU.
+
+При проверке 27.12.2026 администратор загрузил `data/fixtures/vulxml_mini.xml` с типом **«Корпус (VU+TH+TT)»**. Получено 2 VU / 243 TH / 145 TT, сформирована 1 тройка.
 
 **C4 — частичные CSV/JSON → полный корпус** (недостающие TH/TT из thrlist + `tactics.json`):
 
@@ -248,6 +292,8 @@ python -m src.converters data/fixtures/vu_partial.csv --entity VU --corpus --thr
 ```
 
 В GUI: тип **«Корпус (VU+TH+TT)»** + частичный `*.csv` / JSON только с VU — программа подтянет thrlist и `tactics.json`, затем запустит сопоставление. Фикстуры: `data/fixtures/vu_partial.csv`, `vu_partial.json`.
+
+При контрольной сборке корпуса из CSV через `src.build_corpus` 27.12.2026 получено 2 VU / 243 TH / 145 TT.
 
 По умолчанию в выборку входят 6 демо-ID из `sample_corpus.json` и приоритет по ключевым словам КИИ/телеком.  
 `bdu_corpus.json` без разметки — только smoke; метрики гл. 3 — на `sample_corpus.json` и `extended_corpus.json` (оценка только по VU с `expert_links`).
@@ -291,7 +337,13 @@ python -m src.cli --data data/scanoval_corpus.json --out out/scanoval --model tf
 
 **Фильтры / лимиты:** `--risk critical,high`, `--limit N` (top-N по убыванию риска), дедуп по BDU по умолчанию (`--no-dedup` отключает). На больших отчётах (~15 МБ) в stderr — прогресс чтения/таблицы/фильтра.
 
-**GUI:** вкладка «Загрузка» → `ScanOval_Report_*.html` → автотип «Уязвимости (VU)»; блок «Фильтры ScanOVAL» (риск, Top-N, уникальные BDU, опц. enrich); разбор в `QThread`. HTML даёт только VU; полный цикл удобнее с `data/scanoval_corpus.json` (S3).
+**GUI:** на вкладке **«Загрузка»** выберите HTML-отчёт `ScanOval_Report_*.html`. Программа автоматически устанавливает тип **«Корпус (VU+TH+TT)»**. В блоке **«Фильтры ScanOVAL»** доступны настройки риска, Top-N, уникальности BDU и дополнительного обогащения описаний. Разбор отчёта выполняется в `QThread`.
+
+При типе **«Корпус (VU+TH+TT)»** программа извлекает уязвимости из HTML и дополняет их угрозами и техниками из локальных данных thrlist и `tactics.json`.
+
+При проверке 27.12.2026 для `data/fixtures/scanoval_mini.html` автоматически установился тип **«Корпус (VU+TH+TT)»**. При загрузке получено 2 VU и 243 TH.
+
+Для работы с заранее собранным корпусом можно открыть `data/scanoval_corpus.json` (S3). Поставляемый файл содержит 50 VU / 243 TH / 145 TT. Метаданные отчёта отображаются на вкладке **«Отчёты»**.
 
 **Мета в отчётах:** `report_id` / `scan_id` / окно скана / дата формирования → `corpus.meta` и поля VU; вкладка «Отчёты» — строка метаданных, фильтры «№ отчёта» / «Дата скана», поля в CSV/PDF.
 
@@ -333,7 +385,8 @@ python -m src.converters data/fixtures/oval_definitions_mini.xml --corpus --out 
 
 - DDL PostgreSQL + pgvector: `sql/schema_pgvector.sql`
 - Адаптер ORM-прослойки: `db_adapter.py` (по умолчанию JSON в `out/`; Postgres — опционально)
-- Модель `--model rubert|sbert` — при установленных `torch` + `transformers`
+- SBERT (`--model sbert`) — дополнительный режим векторизации. В контрольном прогоне CLI 27.12.2026 на `data/sample_corpus.json` использованы веса из локального кэша и порог пар τ = 0,80.
+- ruBERT (`--model rubert`) — дополнительный режим векторизации. Пакеты `torch` и `transformers` отсутствуют в `requirements.txt`. На проверенном стенде отсутствовал кэш весов ruBERT. Работоспособность этой модели прогоном 27.12.2026 не подтверждена.
 - Полные выгрузки БДУ: `../../input/bdu/` (`thrlist.xlsx`, `vulxml.xml.gz`)
 
 ### Адаптер БД (`db_adapter.py`)

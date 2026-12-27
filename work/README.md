@@ -26,3 +26,13 @@ cd work/prototype
 pip install -r requirements.txt
 python -m src.cli
 ```
+
+## Релиз для стороннего ПК
+
+Автономные комплекты Windows x64 и Linux x64 собираются командой:
+
+```powershell
+python codes/scripts/build_release.py
+```
+
+Готовые архивы появляются в `work/release/` (каталог локальный, в git не кладётся). На целевом компьютере не нужны Git и установленный Python: внутри архива уже есть `runtime/` и `app/`. Запуск: `Zapustit.bat` или `./zapustit.sh`.

@@ -39,5 +39,8 @@ work/prototype/.cache/**
 # pyvis HTML sidecar (vis.js / tom-select), not part of the app
 work/prototype/lib/
 work/prototype/lib/**
+# Автономный релиз: portable CPython, site-packages, zip/tar.gz
+work/release/
+work/release/**
 # CocoIndex Code (ccc)
 /.cocoindex_code/
