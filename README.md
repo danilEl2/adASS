@@ -56,7 +56,7 @@ git --version
 
 ```text
 git clone -b main https://github.com/danilEl2/adASS.git
-cd adass
+cd adASS
 ```
 
 Если репозиторий закрыт, Git запросит учётные данные GitHub. При запросе пароля используйте персональный токен доступа с правом чтения репозитория.
@@ -161,7 +161,7 @@ Accuracy=0.900  Precision=0.583  Recall=0.875  F1=0.700  MRR=0.833
 На компьютере с доступом к интернету, **той же ОС, архитектурой и версией Python**, что и на целевом стенде, получите репозиторий и скачайте зависимости:
 
 ```text
-cd adass/work/prototype
+cd adASS/work/prototype
 python -m pip download -r requirements.txt -d wheelhouse
 ```
 
