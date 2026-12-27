@@ -159,6 +159,7 @@ def ensure_runtime(
             label = f"{name}{spec}" if spec else name
             _print(f"  {label}: {ver}", stream)
         _print("Зависимости OK", stream)
+        _report_transformer_runtime(stream)
         return
 
     for name, spec, installed in bad:
@@ -179,6 +180,18 @@ def ensure_runtime(
         names = ", ".join(n for n, _, _ in still_bad)
         raise SystemExit(f"После установки всё ещё не хватает: {names}")
     _print("Зависимости установлены и проверены", stream)
+    _report_transformer_runtime(stream)
+
+
+def _report_transformer_runtime(stream=None) -> None:
+    """Сообщить готовность SBERT/ruBERT. Отсутствие пакетов не останавливает TF-IDF."""
+    try:
+        from src.vectorize import transformer_runtime_report_lines
+    except Exception as exc:  # noqa: BLE001
+        _print(f"Проверка SBERT/ruBERT пропущена: {exc}", stream)
+        return
+    for line in transformer_runtime_report_lines():
+        _print(line, stream)
 
 
 if __name__ == "__main__":
