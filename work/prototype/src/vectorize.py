@@ -143,7 +143,7 @@ def transformer_unavailable_message(model: str) -> str | None:
     return (
         f"Модель {title} на этом стенде недоступна.\n"
         f"В Python {sys.executable} не найдены пакеты: {', '.join(missing)}.\n"
-        "Обычная установка из requirements.txt их не ставит.\n"
+        "Поставьте зависимости: pip install -r requirements.txt.\n"
         "Оставьте TF-IDF или установите torch и transformers в этот же Python."
     )
 
