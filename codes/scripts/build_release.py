@@ -8,6 +8,7 @@
   work/release/SVU-linux-x64/
   work/release/SVU-windows-x64-YYYYMMDD.zip
   work/release/SVU-linux-x64-YYYYMMDD.tar.gz
+  Метка архива задаётся --stamp; без флага берётся сегодняшняя дата YYYYMMDD.
 """
 
 from __future__ import annotations
@@ -494,6 +495,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--skip-pip", action="store_true", help="не ставить пакеты в runtime")
     parser.add_argument("--windows-only", action="store_true")
     parser.add_argument("--linux-only", action="store_true")
+    parser.add_argument(
+        "--stamp",
+        default="",
+        help="метка в имени архива, например 20261227.1; по умолчанию YYYYMMDD",
+    )
     args = parser.parse_args(argv)
 
     if os.name != "nt":
@@ -503,7 +509,9 @@ def main(argv: list[str] | None = None) -> int:
 
     RELEASE.mkdir(parents=True, exist_ok=True)
     CACHE.mkdir(parents=True, exist_ok=True)
-    stamp = date.today().strftime("%Y%m%d")
+    stamp = (args.stamp or date.today().strftime("%Y%m%d")).strip()
+    if not stamp or any(ch in stamp for ch in r'\/:*?"<>|'):
+        raise SystemExit(f"недопустимая метка архива: {stamp!r}")
 
     if not args.linux_only:
         win_kit = build_windows(skip_pip=args.skip_pip)

@@ -22,6 +22,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from src.vectorize import transformer_unavailable_message, transformer_weights_notice
+
 from .state import AppState
 from .workers import PartialLoadWorker, PipelineWorker
 
@@ -54,6 +56,8 @@ class LoadTab(QWidget):
         self.state = state
         self._worker: PipelineWorker | PartialLoadWorker | None = None
         self._error_count = 0
+        self._reverting_model = False
+        self._weights_notice_shown: set[str] = set()
         self._build_ui()
         self._sync_counters()
         self._update_scanoval_filters_enabled()
@@ -379,11 +383,39 @@ class LoadTab(QWidget):
         label = self.model_combo.currentText()
         return MODEL_KEYS.get(label, "tfidf")
 
+    def _reset_model_to_tfidf(self) -> None:
+        self._reverting_model = True
+        self.model_combo.setCurrentIndex(0)
+        self._reverting_model = False
+        if self.state.model != "tfidf":
+            self.state.apply_model_defaults("tfidf")
+        else:
+            self.state.model = "tfidf"
+
+    def _guard_transformer_choice(self, selected: str, *, warn_weights: bool) -> bool:
+        """Вернуть False, если нейросетевую модель выбрать нельзя."""
+        blocked = transformer_unavailable_message(selected)
+        if blocked:
+            QMessageBox.warning(self, "Модель", blocked)
+            self._reset_model_to_tfidf()
+            return False
+        if warn_weights:
+            notice = transformer_weights_notice(selected)
+            if notice and selected not in self._weights_notice_shown:
+                self._weights_notice_shown.add(selected)
+                QMessageBox.information(self, "Модель", notice)
+        return True
+
     def _on_model_changed(self, _index: int = 0) -> None:
         """Смена модели подставляет порог, который можно править в поле τ."""
-        if not self.state.is_admin():
+        if self._reverting_model:
             return
         selected = self._selected_model()
+        if selected in {"sbert", "rubert"}:
+            if not self._guard_transformer_choice(selected, warn_weights=True):
+                return
+        if not self.state.is_admin():
+            return
         if selected != self.state.model:
             self.state.apply_model_defaults(selected)
 
@@ -498,6 +530,9 @@ class LoadTab(QWidget):
             # Специалист не меняет модель — фиксируем TF-IDF / текущую в state.
             self.model_combo.setCurrentIndex(0)
         selected = self._selected_model()
+        if selected in {"sbert", "rubert"}:
+            if not self._guard_transformer_choice(selected, warn_weights=True):
+                return
         if selected != self.state.model:
             self.state.apply_model_defaults(selected)
         else:

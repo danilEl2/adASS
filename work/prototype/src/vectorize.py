@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import importlib.metadata
+import importlib.util
 import sys
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -39,6 +41,124 @@ def weights_cached(model_name: str, cache: Path | None = None) -> bool:
     if not root.is_dir():
         return False
     return any((root / name).exists() or any(root.rglob(name)) for name in _WEIGHT_FILES)
+
+
+def _dist_version(dist_name: str) -> str | None:
+    try:
+        return importlib.metadata.version(dist_name)
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+
+def _module_available(module_name: str) -> bool:
+    return importlib.util.find_spec(module_name) is not None
+
+
+@dataclass(frozen=True)
+class TransformerRuntimeStatus:
+    """Готовность стенда к ruBERT/SBERT: пакеты и локальный кэш весов."""
+
+    model_key: str
+    model_name: str
+    torch_ok: bool
+    transformers_ok: bool
+    weights_ok: bool
+    cache_dir: Path
+    torch_version: str | None
+    transformers_version: str | None
+
+    @property
+    def packages_ok(self) -> bool:
+        return self.torch_ok and self.transformers_ok
+
+    @property
+    def selectable(self) -> bool:
+        """Пакеты обязательны. Без весов GUI оставляет выбор: их можно скачать."""
+        return self.packages_ok
+
+
+def transformer_runtime_status(model: str) -> TransformerRuntimeStatus | None:
+    """Проверить torch/transformers и кэш весов. Пакеты не импортирует и не качает."""
+    key = (model or "").lower().strip()
+    name = _TRANSFORMER_MODELS.get(key)
+    if name is None:
+        return None
+    cache = transformer_cache_dir()
+    torch_ver = _dist_version("torch")
+    transformers_ver = _dist_version("transformers")
+    return TransformerRuntimeStatus(
+        model_key=key,
+        model_name=name,
+        torch_ok=_module_available("torch") and torch_ver is not None,
+        transformers_ok=_module_available("transformers") and transformers_ver is not None,
+        weights_ok=weights_cached(name, cache),
+        cache_dir=cache,
+        torch_version=torch_ver,
+        transformers_version=transformers_ver,
+    )
+
+
+def transformer_runtime_report_lines() -> list[str]:
+    """Строки для ensure_env: состояние SBERT и ruBERT без остановки TF-IDF."""
+    lines: list[str] = []
+    for key, title in (("sbert", "SBERT"), ("rubert", "ruBERT")):
+        status = transformer_runtime_status(key)
+        if status is None:
+            continue
+        torch_txt = (
+            f"torch {status.torch_version}" if status.torch_ok else "torch нет"
+        )
+        transformers_txt = (
+            f"transformers {status.transformers_version}"
+            if status.transformers_ok
+            else "transformers нет"
+        )
+        weights_txt = "веса есть" if status.weights_ok else "весов нет"
+        if status.selectable:
+            extra = (
+                "GUI: модель можно выбрать"
+                if status.weights_ok
+                else "GUI: модель можно выбрать, веса скачаются при загрузке"
+            )
+        else:
+            extra = "GUI: пункт выбрать нельзя, останется TF-IDF"
+        lines.append(
+            f"{title} ({status.model_name}): {torch_txt}, {transformers_txt}, "
+            f"{weights_txt} в {status.cache_dir}. {extra}."
+        )
+    return lines
+
+
+def transformer_unavailable_message(model: str) -> str | None:
+    """Текст диалога, если модель нельзя выбрать. None — пакеты на месте."""
+    status = transformer_runtime_status(model)
+    if status is None or status.selectable:
+        return None
+    missing: list[str] = []
+    if not status.torch_ok:
+        missing.append("torch")
+    if not status.transformers_ok:
+        missing.append("transformers")
+    title = "SBERT" if status.model_key == "sbert" else "ruBERT"
+    return (
+        f"Модель {title} на этом стенде недоступна.\n"
+        f"В Python {sys.executable} не найдены пакеты: {', '.join(missing)}.\n"
+        "Обычная установка из requirements.txt их не ставит.\n"
+        "Оставьте TF-IDF или установите torch и transformers в этот же Python."
+    )
+
+
+def transformer_weights_notice(model: str) -> str | None:
+    """Предупреждение, если пакеты есть, а локальных весов ещё нет."""
+    status = transformer_runtime_status(model)
+    if status is None or not status.packages_ok or status.weights_ok:
+        return None
+    title = "SBERT" if status.model_key == "sbert" else "ruBERT"
+    return (
+        f"Пакеты для {title} найдены, но весов {status.model_name} в кэше нет:\n"
+        f"{status.cache_dir}\n"
+        "При загрузке корпуса программа скачает веса. Для этого нужен интернет."
+    )
 
 
 def vectorize_status(model: str) -> str:
