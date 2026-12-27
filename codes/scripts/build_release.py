@@ -173,17 +173,16 @@ LINUX_PLATFORMS = (
     "manylinux_2_17_x86_64",
     "manylinux2014_x86_64",
 )
+# PyPI Linux torch — CUDA-сборка: тянет cuda-toolkit и на целевом ПК без NVIDIA не нужна.
+TORCH_CPU_INDEX = "https://download.pytorch.org/whl/cpu"
 
 
-def download_linux_wheels(requirements: Path, wheelhouse: Path) -> None:
-    wheelhouse.mkdir(parents=True, exist_ok=True)
+def _linux_download_cmd(wheelhouse: Path) -> list[str]:
     cmd = [
         sys.executable,
         "-m",
         "pip",
         "download",
-        "-r",
-        str(requirements),
         "-d",
         str(wheelhouse),
         "--python-version",
@@ -192,7 +191,39 @@ def download_linux_wheels(requirements: Path, wheelhouse: Path) -> None:
     ]
     for platform in LINUX_PLATFORMS:
         cmd.extend(["--platform", platform])
+    return cmd
+
+
+def _torch_requirement(requirements: Path) -> str | None:
+    for raw in requirements.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if line.startswith("torch"):
+            return line
+    return None
+
+
+def download_linux_wheels(requirements: Path, wheelhouse: Path) -> None:
+    wheelhouse.mkdir(parents=True, exist_ok=True)
+    cmd = _linux_download_cmd(wheelhouse)
+    cmd.extend(["-r", str(requirements)])
     run(cmd, env=isolated_env())
+    torch_req = _torch_requirement(requirements)
+    if not torch_req:
+        return
+    for wheel in wheelhouse.glob("torch-*.whl"):
+        if "+cpu" not in wheel.name:
+            wheel.unlink()
+            log(f"убрано CUDA-колесо: {wheel.name}")
+    cpu_cmd = _linux_download_cmd(wheelhouse)
+    cpu_cmd.extend(
+        [
+            torch_req,
+            "--index-url",
+            TORCH_CPU_INDEX,
+            "--no-deps",
+        ]
+    )
+    run(cpu_cmd, env=isolated_env())
 
 
 def write_text(path: Path, text: str, *, newline: str, bom: bool = False) -> None:
