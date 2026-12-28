@@ -244,39 +244,76 @@ def filter_scenario_graph(
     return view
 
 
-def _export_pyvis_html(graph: nx.Graph, path: Path) -> None:
-    """Опциональный HTML через pyvis (если пакет установлен)."""
-    try:
-        from pyvis.network import Network
-    except ImportError as exc:
-        raise RuntimeError(
-            "Пакет pyvis не установлен. Экспортируйте GraphML/PNG "
-            "или установите: pip install pyvis"
-        ) from exc
+def _export_html(graph: nx.Graph, path: Path) -> None:
+    """Автономный HTML графа: SVG без pyvis и без CDN."""
+    import html as html_lib
 
-    net = Network(
-        height="700px",
-        width="100%",
-        bgcolor="#ffffff",
-        font_color="#111111",
-        directed=False,
-    )
-    net.barnes_hut()
-    for node, data in graph.nodes(data=True):
-        kind = data.get("kind", "")
-        net.add_node(
-            node,
-            label=str(node),
-            color=KIND_COLORS.get(kind, "#888888"),
-            title=f"{KIND_LABELS.get(kind, kind)}: {node}",
-        )
+    pos = nx.spring_layout(graph, seed=42, k=1.4 / max(graph.number_of_nodes(), 1) ** 0.5)
+    width, height, pad = 1100, 760, 48
+    xs = [float(pos[n][0]) for n in graph.nodes] or [0.0]
+    ys = [float(pos[n][1]) for n in graph.nodes] or [0.0]
+    min_x, max_x = min(xs), max(xs)
+    min_y, max_y = min(ys), max(ys)
+    span_x = max(max_x - min_x, 1e-6)
+    span_y = max(max_y - min_y, 1e-6)
+
+    def _xy(node: object) -> tuple[float, float]:
+        x = pad + (float(pos[node][0]) - min_x) / span_x * (width - 2 * pad)
+        y = pad + (float(pos[node][1]) - min_y) / span_y * (height - 2 * pad)
+        return x, y
+
+    parts = [
+        "<!DOCTYPE html>",
+        "<html lang='ru'><head><meta charset='utf-8'>",
+        "<title>Граф G' VU–TT–TH</title>",
+        "<style>"
+        "body{font-family:sans-serif;background:#fff;color:#111;margin:16px;}"
+        "svg{border:1px solid #ccc;background:#fff;}"
+        ".lg span{margin-right:12px;}"
+        "</style></head><body>",
+        "<h1>Граф сценария G'</h1>",
+        "<p class='lg'>"
+        "<span style='color:#e74c3c;'>● уязвимость (VU)</span>"
+        "<span style='color:#3498db;'>● тактика/техника (TT)</span>"
+        "<span style='color:#27ae60;'>● угроза (TH)</span>"
+        "</p>",
+        f"<svg xmlns='http://www.w3.org/2000/svg' width='{width}' height='{height}' "
+        f"viewBox='0 0 {width} {height}'>",
+    ]
     for u, v, data in graph.edges(data=True):
+        x1, y1 = _xy(u)
+        x2, y2 = _xy(v)
         weight = float(data.get("weight", 0.0))
-        title = f"{data.get('relation', '')}: {weight:.4f}"
-        if data.get("support"):
-            title = f"{title}; ниже порога"
-        net.add_edge(u, v, value=weight, title=title)
-    net.write_html(str(path), open_browser=False, notebook=False)
+        title = html_lib.escape(
+            f"{data.get('relation', '')}: {weight:.4f}"
+            + ("; ниже порога" if data.get("support") else "")
+        )
+        stroke = "#e67e22" if data.get("support") else "#aaaaaa"
+        dash = " stroke-dasharray='6 4'" if data.get("support") else ""
+        parts.append(
+            f"<line x1='{x1:.1f}' y1='{y1:.1f}' x2='{x2:.1f}' y2='{y2:.1f}' "
+            f"stroke='{stroke}' stroke-width='1.4'{dash}><title>{title}</title></line>"
+        )
+    for node, data in graph.nodes(data=True):
+        x, y = _xy(node)
+        kind = str(data.get("kind") or "")
+        color = KIND_COLORS.get(kind, "#888888")
+        label = html_lib.escape(str(node))
+        title = html_lib.escape(f"{KIND_LABELS.get(kind, kind)}: {node}")
+        parts.append(
+            f"<circle cx='{x:.1f}' cy='{y:.1f}' r='9' fill='{color}' "
+            f"stroke='#333' stroke-width='1'><title>{title}</title></circle>"
+        )
+        parts.append(
+            f"<text x='{x + 12:.1f}' y='{y + 4:.1f}' font-size='11' fill='#111'>{label}</text>"
+        )
+    parts.append("</svg></body></html>")
+    path.write_text("\n".join(parts) + "\n", encoding="utf-8")
+
+
+def _export_pyvis_html(graph: nx.Graph, path: Path) -> None:
+    """Совместимость: HTML больше не требует pyvis."""
+    _export_html(graph, path)
 
 
 class GraphTab(QWidget):
@@ -716,7 +753,7 @@ class GraphTab(QWidget):
             self,
             "Экспорт графа G'",
             default_path,
-            "GraphML (*.graphml);;PNG (*.png);;HTML pyvis (*.html)",
+            "GraphML (*.graphml);;PNG (*.png);;HTML (*.html)",
         )
         if not path:
             return
@@ -733,7 +770,7 @@ class GraphTab(QWidget):
             elif "html" in filt or suffix == ".html":
                 if suffix != ".html":
                     path_obj = path_obj.with_suffix(".html")
-                _export_pyvis_html(graph, path_obj)
+                _export_html(graph, path_obj)
             else:
                 if suffix != ".graphml":
                     path_obj = path_obj.with_suffix(".graphml")

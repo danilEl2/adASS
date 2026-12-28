@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.metadata
 import importlib.util
+import os
 import sys
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -31,16 +32,64 @@ def transformer_cache_dir() -> Path:
     return Path.home() / ".cache" / "adass" / "huggingface"
 
 
+def huggingface_hub_cache_dirs() -> list[Path]:
+    """Каталоги, где transformers обычно кладёт снимок модели."""
+    dirs: list[Path] = [transformer_cache_dir()]
+    hf_home = os.environ.get("HF_HOME")
+    hub_cache = os.environ.get("HUGGINGFACE_HUB_CACHE") or os.environ.get(
+        "TRANSFORMERS_CACHE"
+    )
+    extras: list[Path] = []
+    if hub_cache:
+        extras.append(Path(hub_cache))
+    if hf_home:
+        extras.append(Path(hf_home) / "hub")
+        extras.append(Path(hf_home))
+    extras.append(Path.home() / ".cache" / "huggingface" / "hub")
+    extras.append(Path.home() / ".cache" / "huggingface")
+    seen = {dirs[0].resolve()}
+    for path in extras:
+        try:
+            key = path.resolve()
+        except OSError:
+            key = path
+        if key in seen:
+            continue
+        seen.add(key)
+        dirs.append(path)
+    return dirs
+
+
 def _repo_cache_dir(cache: Path, model_name: str) -> Path:
     return cache / ("models--" + model_name.replace("/", "--"))
 
 
+def _weights_in_cache(model_name: str, cache: Path) -> bool:
+    root = _repo_cache_dir(cache, model_name)
+    if root.is_dir() and any(
+        (root / name).exists() or any(root.rglob(name)) for name in _WEIGHT_FILES
+    ):
+        return True
+    # Старый cache_dir transformers мог класть файлы прямо в каталог модели.
+    direct = cache / model_name.replace("/", os.sep)
+    if direct.is_dir():
+        return any((direct / name).exists() for name in _WEIGHT_FILES)
+    return False
+
+
+def resolve_weights_cache(model_name: str) -> Path | None:
+    """Первый локальный кэш, где уже есть веса модели."""
+    for cache in huggingface_hub_cache_dirs():
+        if _weights_in_cache(model_name, cache):
+            return cache
+    return None
+
+
 def weights_cached(model_name: str, cache: Path | None = None) -> bool:
     """True, если снимок весов уже лежит в локальном кэше."""
-    root = _repo_cache_dir(cache or transformer_cache_dir(), model_name)
-    if not root.is_dir():
-        return False
-    return any((root / name).exists() or any(root.rglob(name)) for name in _WEIGHT_FILES)
+    if cache is not None:
+        return _weights_in_cache(model_name, cache)
+    return resolve_weights_cache(model_name) is not None
 
 
 def _dist_version(dist_name: str) -> str | None:
@@ -83,7 +132,8 @@ def transformer_runtime_status(model: str) -> TransformerRuntimeStatus | None:
     name = _TRANSFORMER_MODELS.get(key)
     if name is None:
         return None
-    cache = transformer_cache_dir()
+    cached_at = resolve_weights_cache(name)
+    cache = cached_at or transformer_cache_dir()
     torch_ver = _dist_version("torch")
     transformers_ver = _dist_version("transformers")
     return TransformerRuntimeStatus(
@@ -91,7 +141,7 @@ def transformer_runtime_status(model: str) -> TransformerRuntimeStatus | None:
         model_name=name,
         torch_ok=_module_available("torch") and torch_ver is not None,
         transformers_ok=_module_available("transformers") and transformers_ver is not None,
-        weights_ok=weights_cached(name, cache),
+        weights_ok=cached_at is not None,
         cache_dir=cache,
         torch_version=torch_ver,
         transformers_version=transformers_ver,
@@ -169,12 +219,13 @@ def vectorize_status(model: str) -> str:
     name = _TRANSFORMER_MODELS.get(key)
     if name is None:
         return "Векторизация…"
-    cache = transformer_cache_dir()
-    if weights_cached(name, cache):
+    cached_at = resolve_weights_cache(name)
+    if cached_at is not None:
         return (
-            f"Веса {name} берутся из локального кэша {cache}. "
+            f"Веса {name} берутся из локального кэша {cached_at}. "
             "В репозиторий они не входят. Векторизация…"
         )
+    cache = transformer_cache_dir()
     return (
         f"Скачиваю веса {name} в {cache}. "
         "В репозиторий они не сохраняются. Векторизация…"
@@ -253,22 +304,27 @@ class TransformerEmbedder(Embedder):
                 "TransformerEmbedder требует пакеты torch и transformers. "
                 "Для демо ВКР используйте --model tfidf."
             ) from exc
-        cache = transformer_cache_dir()
-        cache.mkdir(parents=True, exist_ok=True)
+        preferred = transformer_cache_dir()
+        preferred.mkdir(parents=True, exist_ok=True)
+        cached_at = resolve_weights_cache(model_name)
+        cache = cached_at or preferred
+        local_only = cached_at is not None
         print(vectorize_status(self._status_key(model_name)), file=sys.stderr, flush=True)
+        load_kw: dict[str, object] = {"cache_dir": str(cache)}
+        if local_only:
+            load_kw["local_files_only"] = True
         try:
-            self._tokenizer = AutoTokenizer.from_pretrained(
-                model_name,
-                cache_dir=cache,
-            )
-            self._model = AutoModel.from_pretrained(
-                model_name,
-                cache_dir=cache,
-            )
-        except OSError as exc:
+            self._tokenizer = AutoTokenizer.from_pretrained(model_name, **load_kw)
+            self._model = AutoModel.from_pretrained(model_name, **load_kw)
+        except Exception as exc:  # noqa: BLE001
+            if local_only:
+                raise RuntimeError(
+                    f"Веса {model_name} найдены в {cache}, но загрузить их без сети не удалось. "
+                    "Проверьте целостность локального кэша. Интернет для уже скачанной модели не нужен."
+                ) from exc
             raise RuntimeError(
                 f"Не удалось получить модель {model_name}. "
-                f"При первом запуске нужен интернет: веса скачиваются в {cache} "
+                f"При первом запуске нужен интернет: веса скачиваются в {preferred} "
                 "и в репозиторий не входят."
             ) from exc
         self._torch = torch

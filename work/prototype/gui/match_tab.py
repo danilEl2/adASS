@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .score_colors import scale_from_result
+from .score_colors import apply_score_item_colors, scale_from_result
 from .state import AppState
 from .workers import CorpusPipelineWorker
 
@@ -109,6 +109,7 @@ class MatchTab(QWidget):
         self._worker: CorpusPipelineWorker | None = None
         self._current_vu: str | None = None
         self._matches_by_vu: dict[str, list[Any]] = {}
+        self._corpus_key: tuple[str, tuple[str, ...]] | None = None
         self._dirty = False
         self._color_scale = scale_from_result(None, self.state.tau)
         self._build_ui()
@@ -242,11 +243,60 @@ class MatchTab(QWidget):
 
         self._set_actions_enabled(False)
 
+    def _current_corpus_key(self) -> tuple[str, tuple[str, ...]]:
+        path = str(self.state.corpus_path) if self.state.corpus_path else ""
+        ids = tuple(
+            str(item.get("id") or "")
+            for item in (self.state.corpus or {}).get("vulnerabilities") or []
+        )
+        return path, ids
+
+    def _vu_ids_in_table(self) -> list[str]:
+        ids: list[str] = []
+        for row in range(self.vu_table.rowCount()):
+            item = self.vu_table.item(row, 0)
+            if item is None:
+                continue
+            vu_id = str(item.data(Qt.ItemDataRole.UserRole) or item.text())
+            if vu_id:
+                ids.append(vu_id)
+        return ids
+
+    def _bind_selected_vu(self) -> None:
+        """Показать карточку выбранной VU нового корпуса, не оставляя прошлую."""
+        table_ids = self._vu_ids_in_table()
+        if self._current_vu and self._current_vu in table_ids:
+            self._select_vu_in_table(self._current_vu)
+            self._show_vu(self._current_vu)
+            return
+        if table_ids:
+            self._select_vu_in_table(table_ids[0])
+            self._show_vu(table_ids[0])
+            return
+        self._current_vu = None
+        if self.state.has_results():
+            self.card_label.setText("В выдаче нет кандидатов при текущем τ.")
+        else:
+            self.card_label.setText(
+                "Нет результатов сопоставления. Загрузите полный корпус на вкладке «Загрузка»."
+            )
+        self.candidates.setRowCount(0)
+
     def refresh(self) -> None:
         """Обновить UI из AppState (после загрузки/пересчёта)."""
         self.tau_spin.blockSignals(True)
         self.tau_spin.setValue(self.state.tau)
         self.tau_spin.blockSignals(False)
+
+        corpus_key = self._current_corpus_key()
+        if corpus_key != self._corpus_key:
+            self._corpus_key = corpus_key
+            self._current_vu = None
+            self.search_edit.blockSignals(True)
+            self.search_edit.clear()
+            self.search_edit.blockSignals(False)
+            self.candidates.setRowCount(0)
+            self.card_label.setText("Выберите уязвимость…")
 
         self._rebuild_index()
         self._color_scale = scale_from_result(self.state.pipeline_result, self.state.tau)
@@ -265,15 +315,7 @@ class MatchTab(QWidget):
             self.candidates.setRowCount(0)
             return
 
-        # Сохранить выбор VU, если он ещё есть.
-        if self._current_vu and self._current_vu in self._matches_by_vu:
-            self._select_vu_in_table(self._current_vu)
-        elif self.vu_table.rowCount() > 0:
-            self.vu_table.selectRow(0)
-        else:
-            self._current_vu = None
-            self.card_label.setText("В выдаче нет кандидатов при текущем τ.")
-            self.candidates.setRowCount(0)
+        self._bind_selected_vu()
 
     def _rebuild_index(self) -> None:
         self._matches_by_vu = defaultdict(list)
@@ -340,8 +382,12 @@ class MatchTab(QWidget):
     def _filter_vu_list(self, _text: str = "") -> None:
         prev = self._current_vu
         self._populate_vu_table()
-        if prev:
+        table_ids = self._vu_ids_in_table()
+        if prev and prev in table_ids:
             self._select_vu_in_table(prev)
+            self._show_vu(prev)
+            return
+        self._bind_selected_vu()
 
     def _select_vu_in_table(self, vu_id: str) -> None:
         for row in range(self.vu_table.rowCount()):
@@ -392,7 +438,7 @@ class MatchTab(QWidget):
             )
             score_item = QTableWidgetItem(f"{score:.4f}")
             score_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            score_item.setBackground(self._color_scale.color(score))
+            apply_score_item_colors(score_item, self._color_scale, score)
             score_item.setToolTip(self._color_scale.tooltip())
             status_item = QTableWidgetItem(STATUS_LABELS.get(status, status))
             status_item.setData(Qt.ItemDataRole.UserRole, status)
@@ -435,7 +481,26 @@ class MatchTab(QWidget):
                 height = max(height, widget.sizeHint().height() + 4)
             self.candidates.setRowHeight(row, height)
 
+    def _pair_in_current_matches(self, vu_id: str, th_id: str) -> bool:
+        return any(match.target_id == th_id for match in self._matches_by_vu.get(vu_id, []))
+
     def _set_pair_status(self, vu_id: str, th_id: str, status: str) -> None:
+        if vu_id not in self.state.vulnerability_by_id():
+            QMessageBox.information(
+                self,
+                "Сопоставление",
+                "Эта уязвимость не входит в текущий корпус. Выберите строку слева.",
+            )
+            self.refresh()
+            return
+        if not self._pair_in_current_matches(vu_id, th_id):
+            QMessageBox.information(
+                self,
+                "Сопоставление",
+                "Эта пара не входит в текущую выдачу. Выберите кандидата заново.",
+            )
+            self.refresh()
+            return
         self.state.match_statuses[(vu_id, th_id)] = status
         self._dirty = True
         self.state.audit_event(
@@ -461,8 +526,13 @@ class MatchTab(QWidget):
                 ids.append(str(item.data(Qt.ItemDataRole.UserRole) or item.text()))
         return ids
 
-    def _batch_set_status(self, status: str) -> None:
+    def _current_vu_in_corpus(self) -> bool:
         if not self._current_vu:
+            return False
+        return self._current_vu in self.state.vulnerability_by_id()
+
+    def _batch_set_status(self, status: str) -> None:
+        if not self._current_vu_in_corpus():
             QMessageBox.information(
                 self, "Сопоставление", "Сначала выберите уязвимость слева."
             )
@@ -477,6 +547,8 @@ class MatchTab(QWidget):
             )
             return
         for th_id in th_ids:
+            if not self._pair_in_current_matches(self._current_vu, th_id):
+                continue
             self.state.match_statuses[(self._current_vu, th_id)] = status
         self._dirty = True
         self.state.audit_event(
@@ -493,7 +565,7 @@ class MatchTab(QWidget):
         )
 
     def _confirm_all_current(self) -> None:
-        if not self._current_vu:
+        if not self._current_vu_in_corpus():
             QMessageBox.information(
                 self, "Сопоставление", "Сначала выберите уязвимость слева."
             )

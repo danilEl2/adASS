@@ -20,6 +20,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
 
+from .host_sanitize import sanitize_corpus_payload
+
 PROTO = Path(__file__).resolve().parents[1]
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -637,6 +639,8 @@ def main(argv: list[str] | None = None) -> int:
 
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
+    if isinstance(data, dict):
+        data = sanitize_corpus_payload(data)
     out.write_text(
         json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )

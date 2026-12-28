@@ -29,6 +29,7 @@ from .similarity import (
     top_k_matches,
     uses_relative_fill,
 )
+from .host_sanitize import sanitize_corpus_payload
 from .vectorize import build_vector_space, save_embeddings
 
 
@@ -44,7 +45,7 @@ def load_corpus(path: Path) -> Dict[str, Any]:
             raise ValueError(
                 f"Некорректная структура корпуса: ожидается список в поле {key!r}"
             )
-    return data
+    return sanitize_corpus_payload(data)
 
 
 def run_pipeline(

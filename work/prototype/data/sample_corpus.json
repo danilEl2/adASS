@@ -120,13 +120,45 @@
     }
   ],
   "expert_links": [
-    {"vulnerability": "BDU:2019-00764", "threat": "UBI.006", "tactic": "T2.3"},
-    {"vulnerability": "BDU:2019-00764", "threat": "UBI.012", "tactic": "T2.3"},
-    {"vulnerability": "BDU:2019-01861", "threat": "UBI.013", "tactic": "T6.1"},
-    {"vulnerability": "BDU:2021-02033", "threat": "UBI.140", "tactic": "T2.3"},
-    {"vulnerability": "BDU:2021-03092", "threat": "UBI.021", "tactic": "T2.3"},
-    {"vulnerability": "BDU:2021-03092", "threat": "UBI.013", "tactic": "T6.1"},
-    {"vulnerability": "BDU:2015-00285", "threat": "UBI.192", "tactic": "T2.3"},
-    {"vulnerability": "BDU:2019-00122", "threat": "UBI.010", "tactic": "T8.8"}
+    {
+      "vulnerability": "BDU:2019-00764",
+      "threat": "UBI.006",
+      "tactic": "T2.3"
+    },
+    {
+      "vulnerability": "BDU:2019-00764",
+      "threat": "UBI.012",
+      "tactic": "T2.3"
+    },
+    {
+      "vulnerability": "BDU:2019-01861",
+      "threat": "UBI.013",
+      "tactic": "T6.1"
+    },
+    {
+      "vulnerability": "BDU:2021-02033",
+      "threat": "UBI.140",
+      "tactic": "T2.3"
+    },
+    {
+      "vulnerability": "BDU:2021-03092",
+      "threat": "UBI.021",
+      "tactic": "T2.3"
+    },
+    {
+      "vulnerability": "BDU:2021-03092",
+      "threat": "UBI.013",
+      "tactic": "T6.1"
+    },
+    {
+      "vulnerability": "BDU:2015-00285",
+      "threat": "UBI.192",
+      "tactic": "T2.3"
+    },
+    {
+      "vulnerability": "BDU:2019-00122",
+      "threat": "UBI.010",
+      "tactic": "T8.8"
+    }
   ]
 }

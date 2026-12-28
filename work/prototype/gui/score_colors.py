@@ -11,6 +11,8 @@ from PySide6.QtGui import QColor
 COLOR_HIGH = QColor(198, 239, 206)
 COLOR_MID = QColor(255, 243, 176)
 COLOR_LOW = QColor(220, 220, 220)
+# Светлая заливка, поэтому цифры всегда тёмные: в тёмной теме палитры текст иначе белый.
+COLOR_SCORE_FG = QColor(20, 20, 20)
 
 # Разница меньше этого порога на шкале s не даёт устойчивого деления на зоны.
 MIN_SPREAD = 1e-6
@@ -40,6 +42,9 @@ class ColorScale:
         if zone == "mid":
             return COLOR_MID
         return COLOR_LOW
+
+    def foreground(self) -> QColor:
+        return COLOR_SCORE_FG
 
     def css_class(self, score: float) -> str:
         zone = self.zone(score)
@@ -114,6 +119,12 @@ def build_color_scale(scores: Sequence[float], tau: float) -> ColorScale:
     mid_a = lo + span / 3.0
     high_a = lo + 2.0 * span / 3.0
     return ColorScale(high=high_a, mid=mid_a, adaptive=True, tau=float(tau))
+
+
+def apply_score_item_colors(item: Any, scale: ColorScale, score: float) -> None:
+    """Заливка зоны и тёмный текст: фон ячейки светлый в любой теме."""
+    item.setBackground(scale.color(score))
+    item.setForeground(scale.foreground())
 
 
 def scale_from_result(result: dict[str, Any] | None, tau: float) -> ColorScale:

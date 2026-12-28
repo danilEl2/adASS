@@ -15,6 +15,7 @@ from .contract import (
     validate_corpus_shape,
 )
 from .detect import SourceKind, describe_source_kind, detect_source_kind
+from ..host_sanitize import sanitize_corpus_payload
 
 PROTO = Path(__file__).resolve().parents[2]
 DEFAULT_TACTICS = PROTO / "data" / "tactics.json"
@@ -257,6 +258,7 @@ def _partial_into_corpus(
 def write_corpus(corpus: dict[str, Any], out: Path) -> Path:
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
+    corpus = sanitize_corpus_payload(corpus)
     out.write_text(
         json.dumps(corpus, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",

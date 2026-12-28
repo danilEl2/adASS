@@ -21,6 +21,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
+from .host_sanitize import portable_path, sanitize_corpus_payload
+
 ROOT = Path(__file__).resolve().parents[3]
 PROTO = Path(__file__).resolve().parents[1]
 
@@ -643,7 +645,8 @@ def build_corpus(
 
     from .converters.contract import assemble_corpus
 
-    return assemble_corpus(
+    return sanitize_corpus_payload(
+        assemble_corpus(
         vulnerabilities=vulnerabilities,
         threats=threats,
         tactics=tactics,
@@ -654,9 +657,9 @@ def build_corpus(
                 f"(thrlist + выборка {vu_source}) и техник Приложения 11"
             ),
             "source": f"bdu_thrlist+{vu_source}+tactics",
-            "source_thrlist": str(thrlist).replace("\\", "/"),
-            f"source_{vu_source}": str(vu_path).replace("\\", "/"),
-            "source_tactics": str(tactics_path).replace("\\", "/"),
+            "source_thrlist": portable_path(thrlist),
+            f"source_{vu_source}": portable_path(vu_path),
+            "source_tactics": portable_path(tactics_path),
             "extracted_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "vul_limit": vul_limit,
             "threat_limit": threat_limit,
@@ -668,6 +671,7 @@ def build_corpus(
             ),
         },
         normalize=False,
+        )
     )
 
 
@@ -768,6 +772,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
+    corpus = sanitize_corpus_payload(corpus)
     args.out.write_text(
         json.dumps(corpus, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",

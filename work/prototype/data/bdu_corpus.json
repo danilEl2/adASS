@@ -1,9 +1,9 @@
 {
   "meta": {
     "description": "Корпус VU–TT–TH из локальных выгрузок БДУ ФСТЭК (thrlist + выборка vulxml) и тактик Приложения 11",
-    "source_thrlist": "D:/Учеба/Ada/input/bdu/thrlist.xlsx",
-    "source_vulxml": "D:/Учеба/Ada/input/bdu/vulxml.xml.gz",
-    "source_tactics": "D:/Учеба/Ada/work/prototype/data/tactics.json",
+    "source_thrlist": "input/bdu/thrlist.xlsx",
+    "source_vulxml": "input/bdu/vulxml.xml.gz",
+    "source_tactics": "work/prototype/data/tactics.json",
     "extracted_at": "2026-12-03T14:34:02Z",
     "vulnerabilities_count": 50,
     "threats_count": 243,

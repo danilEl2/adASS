@@ -15,6 +15,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Sequence
 
+from .host_sanitize import sanitize_corpus_payload
+
 PROTO = Path(__file__).resolve().parents[1]
 DEFAULT_BDU = PROTO / "data" / "bdu_corpus.json"
 DEFAULT_OUT = PROTO / "data" / "extended_corpus.json"
@@ -195,6 +197,7 @@ def main(argv: list[str] | None = None) -> int:
             vul_limit=args.vul_limit,
         )
         args.bdu.parent.mkdir(parents=True, exist_ok=True)
+        corpus_bdu = sanitize_corpus_payload(corpus_bdu)
         args.bdu.write_text(
             json.dumps(corpus_bdu, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
@@ -208,7 +211,9 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 1
-        corpus_bdu = json.loads(args.bdu.read_text(encoding="utf-8"))
+        corpus_bdu = sanitize_corpus_payload(
+            json.loads(args.bdu.read_text(encoding="utf-8"))
+        )
 
     try:
         extended = build_extended(corpus_bdu, all_threats=args.all_threats)
@@ -217,6 +222,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
+    extended = sanitize_corpus_payload(extended)
     args.out.write_text(
         json.dumps(extended, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",

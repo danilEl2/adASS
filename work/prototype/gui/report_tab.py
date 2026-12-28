@@ -32,7 +32,7 @@ from PySide6.QtWidgets import (
 
 from src.graph_builder import tactic_label
 
-from .score_colors import scale_from_result
+from .score_colors import apply_score_item_colors, scale_from_result
 from .state import AppState
 
 _TT_ID = re.compile(r"T\d+(?:\.\d+)?")
@@ -488,7 +488,7 @@ class ReportTab(QWidget):
                 QTableWidgetItem(row["tt"] or "—"),
             ]
             items[3].setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            items[3].setBackground(self._color_scale.color(row["score"]))
+            apply_score_item_colors(items[3], self._color_scale, float(row["score"]))
             items[3].setToolTip(self._color_scale.tooltip())
             for col, item in enumerate(items):
                 self.table.setItem(i, col, item)
@@ -608,10 +608,11 @@ class ReportTab(QWidget):
             "h1{font-size:14pt;}"
             "table{border-collapse:collapse;width:100%;}"
             "th,td{border:1px solid #444;padding:4px 6px;}"
-            "th{background:#eee;}"
-            ".hi{background:#c6efce;}"
-            ".mid{background:#fff3b0;}"
-            ".lo{background:#dcdcdc;}"
+            "th{background:#eee;color:#111;}"
+            "td{color:#111;}"
+            ".hi{background:#c6efce;color:#111;}"
+            ".mid{background:#fff3b0;color:#111;}"
+            ".lo{background:#dcdcdc;color:#111;}"
             "</style></head><body>",
             "<h1>Отчёт сопоставления VU–TT–TH</h1>",
             f"<p>Дата: {today}<br>"

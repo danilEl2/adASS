@@ -28,6 +28,7 @@ from .converters.contract import (
 )
 from .converters.detect import SourceKind, detect_source_kind
 from .converters.partial import load_entity_csv, load_partial_json
+from .host_sanitize import portable_path, sanitize_corpus_payload
 from .import_bdu import (
     BUNDLED_THREAT_CORPUS,
     DEFAULT_TACTICS,
@@ -40,7 +41,7 @@ PROTO = Path(__file__).resolve().parents[1]
 
 
 def _path_str(path: Path) -> str:
-    return str(path.resolve()).replace("\\", "/")
+    return portable_path(path) or Path(path).name
 
 
 def load_partial_side(path: Path, entity_kind: str) -> list[dict[str, Any]]:
@@ -299,6 +300,7 @@ def build_from_partial_file(
 def write_corpus(corpus: dict[str, Any], out: Path) -> Path:
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
+    corpus = sanitize_corpus_payload(corpus)
     out.write_text(
         json.dumps(corpus, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",

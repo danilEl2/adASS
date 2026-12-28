@@ -20,6 +20,8 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
 
+from .host_sanitize import portable_path, redact_evidence_item, sanitize_corpus_payload
+
 PROTO = Path(__file__).resolve().parents[1]
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -367,7 +369,7 @@ def iter_table_hits(html: str) -> Iterable[dict[str, Any]]:
     for m in _TABLE_ROW_RE.finditer(html):
         bdu, risk_raw, desc, cpe_raw, evidence_raw = m.groups()
         cpe = clean_text(cpe_raw)
-        evidence = clean_text(evidence_raw)
+        evidence = redact_evidence_item(clean_text(evidence_raw))
         yield {
             "id": _normalize_bdu(bdu),
             "risk": normalize_risk(risk_raw),
@@ -732,8 +734,8 @@ def enrich_vulnerabilities(
         "found_vullist": 0,
         "enriched_text": 0,
         "missing": 0,
-        "source_vulxml": str(vulxml).replace("\\", "/") if vulxml else None,
-        "source_vullist": str(vullist).replace("\\", "/") if vullist else None,
+        "source_vulxml": portable_path(vulxml) if vulxml else None,
+        "source_vullist": portable_path(vullist) if vullist else None,
     }
     if not all_ids:
         return stats
@@ -826,7 +828,7 @@ def parse_scanoval(
             "Только VU; для полного корпуса VU–TT–TH см. шаг S3."
         ),
         "source": "scanoval_html",
-        "source_html": str(path).replace("\\", "/"),
+        "source_html": portable_path(path),
         "extracted_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "vulnerabilities_count": len(vulns),
         "report_id": parse_stats.get("report_id"),
@@ -852,7 +854,7 @@ def parse_scanoval(
     }
     if enrich_stats is not None:
         meta["enrichment"] = enrich_stats
-    return {"meta": meta, "vulnerabilities": vulns}
+    return sanitize_corpus_payload({"meta": meta, "vulnerabilities": vulns})
 
 
 def wants_corpus_mode(*, corpus_flag: bool, out: Path) -> bool:
@@ -902,20 +904,20 @@ def build_scanoval_corpus(
             "Приложения 11. Готов для src.cli / gui.main."
         )
         source = "scanoval_html+bdu_corpus+tactics"
-        source_thrlist = str(BUNDLED_THREAT_CORPUS).replace("\\", "/")
+        source_thrlist = portable_path(BUNDLED_THREAT_CORPUS) or "data/bdu_corpus.json"
     else:
         description = (
             "Корпус VU–TT–TH: уязвимости из HTML ScanOVAL + угрозы thrlist "
             "+ тактики Приложения 11. Готов для src.cli / gui.main."
         )
         source = "scanoval_html+thrlist+tactics"
-        source_thrlist = str(thrlist).replace("\\", "/")
+        source_thrlist = portable_path(thrlist) or Path(thrlist).name
     base_meta.update(
         {
             "description": description,
             "source": source,
             "source_thrlist": source_thrlist,
-            "source_tactics": str(tactics_path).replace("\\", "/"),
+            "source_tactics": portable_path(tactics_path) or Path(tactics_path).name,
             "threats_origin": threats_origin,
             "threat_limit": threat_limit,
             "note": (
@@ -925,16 +927,18 @@ def build_scanoval_corpus(
         }
     )
     if threats_origin == "bdu_corpus":
-        base_meta["thrlist_missing"] = str(thrlist).replace("\\", "/")
+        base_meta["thrlist_missing"] = portable_path(thrlist) or Path(thrlist).name
     from .converters.contract import assemble_corpus
 
-    return assemble_corpus(
-        vulnerabilities=vulns,
-        threats=threats,
-        tactics=tactics,
-        expert_links=[],
-        meta=base_meta,
-        normalize=False,
+    return sanitize_corpus_payload(
+        assemble_corpus(
+            vulnerabilities=vulns,
+            threats=threats,
+            tactics=tactics,
+            expert_links=[],
+            meta=base_meta,
+            normalize=False,
+        )
     )
 
 
@@ -1117,6 +1121,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     out.parent.mkdir(parents=True, exist_ok=True)
+    result = sanitize_corpus_payload(result)
     out.write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",

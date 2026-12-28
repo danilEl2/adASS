@@ -58,8 +58,8 @@
       ],
       "limit": 50
     },
-    "source_thrlist": "D:/Учеба/Ada/input/bdu/thrlist.xlsx",
-    "source_tactics": "D:/Учеба/Ada/work/prototype/data/tactics.json",
+    "source_thrlist": "input/bdu/thrlist.xlsx",
+    "source_tactics": "work/prototype/data/tactics.json",
     "threat_limit": null,
     "note": "expert_links пуст: для метрик Acc/P/R/F1 нужна экспертная разметка (см. sample_corpus.json / extended_corpus.json)",
     "threats_count": 243,
@@ -163,8 +163,8 @@
         "cpe:/a:oracle:jre:9-"
       ],
       "evidence": [
-        "C:\\Program Files\\Java\\jre-1.8\\bin\\java.exe (8.0.4010.10)",
-        "C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\javapath\\java.exe (8.0.4010.10) C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\javapath_target_959240734\\java.exe (8.0.4010.10) C:\\Program Files\\Java\\jre-1.8\\bin\\java.exe (8.0.4010.10)"
+        "jre-1.8 java.exe (8.0.4010.10)",
+        "java.exe (8.0.4010.10) jre-1.8"
       ],
       "remediation": "Использование рекомендаций: https://support.apple.com/en-us/HT213926 https://support.apple.com/en-us/HT213927 https://support.apple.com/en-us/HT213930 Для Astra Linux 1.6 «Смоленск»: обновить пакет webkit2gtk до 2.18.6-1~deb9u1+ci202312010916+astra1 или более высокой версии, используя рекомендации производителя: https://wiki.astralinux.ru/astra-linux-se16-bulletin-20231214SE16 Для ОС Astra Linux Special Edition 1.7 архитектуры x86-64: обновить пакет webkit2gtk до 2.42.2-1~deb11u1+ci202311201532+astra3 или более высокой версии, используя рекомендации производителя: https://wiki.astralinux.ru/astra-linux-se17-bulletin-2024-0212SE17 Для Astra Linux Special Edition 4.7: обновить пакет webkit2gtk до 2.42.2-1~deb11u1+ci202311201532+astra3 или более высокой версии, используя рекомендации производителя: https://wiki.astralinux.ru/astra-linux-se47-bulletin-2024-0416SE47 Для AxiomJDK: https://axiomjdk.ru/pages/downloads/",
       "cve": [
@@ -230,8 +230,8 @@
         "cpe:/a:oracle:jre:9-"
       ],
       "evidence": [
-        "C:\\Program Files\\Java\\jre-1.8\\bin\\java.exe (8.0.4010.10)",
-        "C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\javapath\\java.exe (8.0.4010.10) C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\javapath_target_959240734\\java.exe (8.0.4010.10) C:\\Program Files\\Java\\jre-1.8\\bin\\java.exe (8.0.4010.10)"
+        "jre-1.8 java.exe (8.0.4010.10)",
+        "java.exe (8.0.4010.10) jre-1.8"
       ],
       "remediation": "В условиях отсутствия обновлений безопасности от производителя рекомендуется придерживаться \"Рекомендаций по безопасной настройке операционных систем LINUX\", изложенных в методическом документе ФСТЭК России, утверждённом 25 декабря 2022 года. Использование рекомендаций: Для WebKitGTK: https://webkitgtk.org/security/WSA-2024-0008.html Для Debian GNU/Linux: https://security-tracker.debian.org/tracker/CVE-2024-54534 Для WPE WebKit: https://wpewebkit.org/security/WSA-2024-0008.html Для ОС Astra Linux: обновить пакет webkit2gtk до 2.48.0-1~deb12u1 или более высокой версии, используя рекомендации производителя: https://wiki.astralinux.ru/astra-linux-se18-bulletin-2025-0411SE18 Для ОС Astra Linux: обновить пакет webkit2gtk до 2.46.6-1~deb11u1.astra2 или более высокой версии, используя рекомендации производителя: https://wiki.astralinux.ru/astra-linux-se47-bulletin-2025-0422SE47 Для РедОС: http://repo.red-soft.ru/redos/7.3c/x86_64/updates/",
       "cve": [
@@ -382,8 +382,8 @@
       "text": "Уязвимость в Oracle Java до 8.0.422.",
       "risk": "Критический",
       "evidence": [
-        "C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\javapath\\java.exe (8.0.4010.10) C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\javapath_target_959240734\\java.exe (8.0.4010.10) C:\\Program Files\\Java\\jre-1.8\\bin\\java.exe (8.0.4010.10)",
-        "C:\\Program Files\\Java\\jre-1.8\\bin\\java.exe (8.0.4010.10)"
+        "java.exe (8.0.4010.10) jre-1.8",
+        "jre-1.8 java.exe (8.0.4010.10)"
       ],
       "remediation": "Использование рекомендаций Для программных продуктов Apple Inc.: https://support.apple.com/en-us/HT214035 https://support.apple.com/en-us/HT214036 https://support.apple.com/en-us/HT214039 https://support.apple.com/en-us/HT214040 https://support.apple.com/en-us/HT214041 Для WebKitGTK и WPE WebKit: https://wpewebkit.org/security/WSA-2024-0002.html Для ОСОН ОСнова Оnyx (2.11): Обновление программного обеспечения webkit2gtk до версии 2.44.2-1~deb11u1.osnova1 Для ОС Astra Linux: обновить пакет webkit2gtk до 2.44.2-1~deb11u1+ci202406131437+astra4 или более высокой версии, используя рекомендации производителя: https://wiki.astralinux.ru/astra-linux-se17-bulletin-2024-0830SE17 Для Astra Linux Special Edition 4.7 для архитектуры ARM: обновить пакет webkit2gtk до 2.44.2-1~deb11u1+ci202406131437+astra4 или более высокой версии, используя рекомендации производителя: https://wiki.astralinux.ru/astra-linux-se47-bulletin-2024-1031SE47 Для AxiomJDK: https://axiomjdk.ru/pages/downloads/",
       "cve": [
@@ -691,7 +691,7 @@
       "text": "Валидация ответа OpenSSL CMP передает недоверенный DN отправителя напрямую как строку формата в ERR_raise_data(), что позволяет осуществлять атаки с использованием строк формата, вызывающие отказ в обслуживании при проверке CMP-ответов с ожидаемым отправителем или закрепленными сертификатами. Утечки памяти или выполнение кода отсутствуют.",
       "risk": "Критический",
       "evidence": [
-        "C:\\Program Files\\AmneziaVPN\\libssl-3-x64.dll (3.6.2.0)"
+        "libssl-3-x64.dll (3.6.2.0)"
       ],
       "remediation": "В условиях отсутствия обновлений безопасности от производителя рекомендуется придерживаться \"Рекомендаций по безопасной настройке операционных систем LINUX\", изложенных в методическом документе ФСТЭК России, утверждённом 25 декабря 2022 года. Использование рекомендаций: Для OpenSSL: https://openssl-library.org/news/secadv/20260825.txt Для программных продуктов Red Hat Inc.: https://access.redhat.com/security/cve/cve-2026-63073 Для Debian GNU/Linux: https://security-tracker.debian.org/tracker/CVE-2026-63073 Для Ubuntu: https://ubuntu.com/security/CVE-2026-63073 Для Ред ОС 7.3: http://repo.red-soft.ru/redos/7.3c/x86_64/updates/ Для Ред ОС 8.0: http://repo.red-soft.ru/redos/8.0/x86_64/updates/ http://repo.red-soft.ru/redos/8.0/aarch64/updates/",
       "cve": [
@@ -823,7 +823,7 @@
         "cpe:/o:microsoft:windows_10:22h2::x64 cpe:/a:microsoft:.net_framework:4.8.1 cpe:/a:microsoft:.net"
       ],
       "evidence": [
-        "var_ref=oval:ru.altx-soft.win:var:3175, value=8.0.17 C:\\WINDOWS\\Microsoft.NET\\Framework\\v4.0.30319\\WPF\\PresentationCore.dll (4.8.9316.0) C:\\WINDOWS\\Microsoft.NET\\Framework\\v4.0.30319\\mscorlib.dll (4.8.9310.0) C:\\WINDOWS\\Microsoft.NET\\Framework64\\v4.0.30319\\mscorlib.dll (4.8.9310.0) C:\\WINDOWS\\Microsoft.NET\\Framework\\v4.0.30319\\System.dll (4.8.9320.0) C:\\WINDOWS\\Microsoft.NET\\Framework64\\v4.0.30319\\System.dll (4.8.9320.0) C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\System.Core.dll (4.8.9316.0) C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\System.Core.dll (4.8.9316.0)"
+        "ru.altx-soft.win value=8.0.17 Microsoft.NET v4.0.30319 PresentationCore.dll (4.8.9316.0) mscorlib.dll (4.8.9310.0) System.dll (4.8.9320.0) System.Core.dll (4.8.9316.0)"
       ],
       "remediation": "Использование рекомендаций производителя: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-47304 Для Ред ОС: http://repo.red-soft.ru/redos/7.3c/x86_64/updates/ Для Ред ОС: http://repo.red-soft.ru/redos/8.0/x86_64/updates/ Для Ред ОС: http://repo.red-soft.ru/redos/8.0/x86_64/updates/ Для Ред ОС: http://repo.red-soft.ru/redos/7.3c/x86_64/updates/ Для Ред ОС: http://repo.red-soft.ru/redos/7.3c/x86_64/updates/ Для Ред ОС: http://repo.red-soft.ru/redos/8.0/x86_64/updates/ Для ОС АЛЬТ СП 10: установка обновления из публичного репозитория программного средства: https://altsp.su/obnovleniya-bezopasnosti/ Для ОС АЛЬТ СП 10: установка обновления из публичного репозитория программного средства: https://altsp.su/obnovleniya-bezopasnosti/",
       "cve": [
@@ -886,7 +886,7 @@
       "text": "В SQLite до 3.31.1 реализация ALTER TABLE имеет использование после освобождения, что демонстрируется предложением ORDER BY, которое принадлежит составному оператору SELECT.",
       "risk": "Критический",
       "evidence": [
-        "textfilecontent: C:\\Program Files\\WindowsApps\\microsoft.bingweather_4.25.20211.0_x64__8wekyb3d8bbwe\\sqlite3.dll"
+        "microsoft.bingweather_4.25.20211.0 sqlite3.dll"
       ],
       "remediation": "Использование рекомендаций: Для SQLite: https://www.sqlite.org/src/info/d09f8c3621d5f7f8 https://www3.sqlite.org/cgi/src/info/b64674919f673602 Для программных продуктов Oracle Corp.: https://www.oracle.com/security-alerts/cpujan2021.html https://www.oracle.com/security-alerts/cpujul2020.html https://www.oracle.com/security-alerts/cpuoct2020.html Для программных продуктов Novell Inc.: https://www.suse.com/security/cve/CVE-2020-11656/ Для Astra Linux: Обновление программного обеспечения (пакета sqlite3) до 3.16.2-5+deb9u2 или более поздней версии Использование рекомендаций производителя: https://wiki.astralinux.ru/astra-linux-se16-bulletin-20210730SE16 https://wiki.astralinux.ru/astra-linux-se81-bulletin-20211019SE81 Для ОСОН Основа: Обновление программного обеспечения sqlite3 до версии 3.36.0-2osnova0 Для Astra Linux Special Edition 4.7 (для архитектуры ARM): использование рекомендаций производителя: https://wiki.astralinux.ru/astra-linux-se47-bulletin-2022-0926SE47 Компенсирующие меры для Kramer VIA: - использование антивирусных средств защиты; - мониторинг действий пользователей; - запуск приложений от имени пользователя с минимальными возможными привилегиями в операционной системе; - применение систем обнаружения и предотвращения вторжений. Для ОС Astra Linux Special Edition 1.7: обновить пакет sqlite3 до 3.34.1-3 или более высокой версии, используя рекомендации производителя: https://wiki.astralinux.ru/astra-linux-se17-bulletin-2022-0819SE17",
       "cve": [
@@ -908,8 +908,8 @@
         "cpe:/a:oracle:jre:9-"
       ],
       "evidence": [
-        "C:\\Program Files\\Java\\jre-1.8\\bin\\java.exe (8.0.4010.10)",
-        "C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\javapath\\java.exe (8.0.4010.10) C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\javapath_target_959240734\\java.exe (8.0.4010.10) C:\\Program Files\\Java\\jre-1.8\\bin\\java.exe (8.0.4010.10)"
+        "jre-1.8 java.exe (8.0.4010.10)",
+        "java.exe (8.0.4010.10) jre-1.8"
       ],
       "remediation": "Использование рекомендаций: https://gitlab.freedesktop.org/Gstreamer/Gstreamer/-/merge_requests/8032.patch Для РедОС: http://repo.red-soft.ru/redos/7.3c/x86_64/updates/ Для Debian GNU/Linux: https://security-tracker.debian.org/tracker/CVE-2024-47606 Для программных продуктов Red Hat Inc.: https://access.redhat.com/security/cve/cve-2024-47606 Для программных продуктов Novell Inc.: https://www.suse.com/security/cve/CVE-2024-47606.html Для UBLinux: https://security.ublinux.ru/CVE-2024-47606 Обновление программного обеспечения gstreamer1.0 до версии 1.18.4-2.1+deb11u1.osnova2u1 Обновление программного обеспечения gst-plugins-good1.0 до версии 1.18.4-2+deb11u3 Для ОС Astra Linux: - обновить пакет gstreamer1.0 до 1.22.0-2+deb12u1 или более высокой версии, используя рекомендации производителя: https://wiki.astralinux.ru/astra-linux-se18-bulletin-2025-0811SE18 - обновить пакет gst-plugins-good1.0 до 1.22.1-1ubuntu1.2astra2 или более высокой версии, используя рекомендации производителя: https://wiki.astralinux.ru/astra-linux-se18-bulletin-2025-0811SE18 Для ОС Альт 8 СП (релиз 10): установка обновления из публичного репозитория программного средства: https://altsp.su/obnovleniya-bezopasnosti/ Для МСВСфера: https://errata.msvsphere-os.ru/definition/9/INFCSA-2024:11122?lang=ru Для ОС Astra Linux: - обновить пакет gstreamer1.0 до 1.18.4-2.1+deb11u1+ci1 или более высокой версии, используя рекомендации производителя: https://wiki.astralinux.ru/astra-linux-se17-bulletin-2025-1202SE17 - обновить пакет gst-plugins-good1.0 до 1.18.4-1astra4 или более высокой версии, используя рекомендации производителя: https://wiki.astralinux.ru/astra-linux-se17-bulletin-2025-1202SE17 Для ОС Astra Linux: - обновить пакет gstreamer1.0 до 1.18.4-2.1+deb11u1+ci1 или более высокой версии, используя рекомендации производителя: https://wiki.astralinux.ru/astra-linux-se47-bulletin-2025-1216SE47 - обновить пакет gst-plugins-good1.0 до 1.18.4-1astra4 или более высокой версии, используя рекомендации производителя: https://wiki.astralinux.ru/astra-linux-se47-bulletin-2025-1216SE47 Для ОС Аврора: https://cve.omp.ru/bb30515",
       "cve": [
@@ -1104,7 +1104,7 @@
       "text": "Успешное использование libcurl для передачи к конкретному HTTP источнику (hostA) с Digest аутентификацией, а затем изменение источника на другой (hostB) для второй передачи, повторно используя тот же дескриптор, заставляет libcurl неправильно передавать заголовок Authorization:, предназначенный для hostA, на hostB.",
       "risk": "Критический",
       "evidence": [
-        "C:\\Program Files (x86)\\Icecream Photo Editor\\libcurl.dll (7.87.0.0) C:\\Program Files (x86)\\Radmin VPN\\libcurl.dll (8.6.0.0)"
+        "libcurl.dll (7.87.0.0) libcurl.dll (8.6.0.0)"
       ],
       "remediation": "В условиях отсутствия обновлений безопасности от производителя рекомендуется придерживаться \"Рекомендаций по безопасной настройке операционных систем LINUX\", изложенных в методическом документе ФСТЭК России, утверждённом 25 декабря 2022 года. Использование рекомендаций: Для CURL: https://curl.se/docs/CVE-2026-11856.html Для ОС Astra Linux: обновить пакет curl до 7.88.1-10+deb12u15.astra4+ci1 или более высокой версии: https://wiki.astralinux.ru/astra-linux-se18-bulletin-2026-1029SE18 Для Ред ОС: http://repo.red-soft.ru/redos/8.0/x86_64/updates/ http://repo.red-soft.ru/redos/8.0/aarch64/updates/ Для Debian GNU/Linux: https://security-tracker.debian.org/tracker/CVE-2026-11856 https://deb.freexian.com/extended-lts/tracker/CVE-2026-11856 Для Ubuntu: https://ubuntu.com/security/CVE-2026-11856 Для программных продуктов Red Hat, Inc.: https://access.redhat.com/security/cve/CVE-2026-11856 Для ОС Astra Linux: обновить пакет curl до 7.88.1-10+deb12u15.astra3r1 или более высокой версии, используя рекомендации производителя: https://wiki.astralinux.ru/astra-linux-se17-bulletin-2026-1109SE17HF Для ОС Astra Linux: обновить пакет curl до 7.88.1-10+deb12u15.astra4+ci1 или более высокой версии, используя рекомендации производителя: https://wiki.astralinux.ru/astra-linux-se38-bulletin-2026-1130SE38 Для Ред ОС 7.3: http://repo.red-soft.ru/redos/7.3c/x86_64/updates/ Для ОС Astra Linux: обновить пакет curl до 7.88.1-10+deb12u15.astra4+ci1 или более высокой версии, используя рекомендации производителя: https://wiki.astralinux.ru/astra-linux-se48-bulletin-2026-1203SE48",
       "cve": [
@@ -1123,7 +1123,7 @@
       "text": "pragma.c в SQLite до 3.30.1 неправильно обрабатывает NOT NULL в команде PRAGMA integrity_check в определенных случаях сгенерированных столбцов.",
       "risk": "Критический",
       "evidence": [
-        "textfilecontent: C:\\Program Files\\WindowsApps\\microsoft.bingweather_4.25.20211.0_x64__8wekyb3d8bbwe\\sqlite3.dll"
+        "microsoft.bingweather_4.25.20211.0 sqlite3.dll"
       ],
       "remediation": "Использование рекомендаций: Для SQLite: https://www.sqlite.org/ Для Oracle: https://www.oracle.com/security-alerts/cpuapr2020.html Компенсирующие меры для Kramer VIA: - использование антивирусных средств защиты; - мониторинг действий пользователей; - запуск приложений от имени пользователя с минимальными возможными привилегиями в операционной системе; - применение систем обнаружения и предотвращения вторжений.",
       "cve": [
