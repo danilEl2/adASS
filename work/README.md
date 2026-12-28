@@ -35,4 +35,13 @@ python -m src.cli
 python codes/scripts/build_release.py
 ```
 
-Готовые архивы появляются в `work/release/` (каталог локальный, в git не кладётся). На целевом компьютере не нужны Git и установленный Python: внутри архива уже есть `runtime/` и `app/`. Запуск: `Zapustit.bat` или `./zapustit.sh`.
+В Windows эта команда собирает оба комплекта (для Linux нужен WSL Ubuntu), в Linux — только Linux-комплект.
+
+В GitHub сборка запускается workflow `.github/workflows/release.yml` при отправке тега `v*` и публикует проверенные архивы Windows и Linux в GitHub Releases. Ручной запуск на вкладке **Actions** сохраняет архивы как артефакты без публикации релиза.
+
+```powershell
+git tag v2026.12.28
+git push origin v2026.12.28
+```
+
+Готовые архивы локальной сборки появляются в `work/release/` (каталог локальный, в git не кладётся). На целевом компьютере не нужны Git и установленный Python: внутри архива уже есть `runtime/` и `app/`. Запуск: `Zapustit.bat` или `./zapustit.sh`.

@@ -1,0 +1,142 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHONUTF8: '1'
+  PYTHONIOENCODING: utf-8
+  PYTHONNOUSERSITE: '1'
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      stamp: ${{ steps.date.outputs.stamp }}
+    steps:
+      - id: date
+        shell: bash
+        run: echo "stamp=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    name: Build ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-x64
+            os: windows-latest
+            flag: --windows-only
+            extension: zip
+          - platform: linux-x64
+            os: ubuntu-22.04
+            flag: --linux-only
+            extension: tar.gz
+    env:
+      ARCHIVE: work/release/SVU-${{ matrix.platform }}-${{ needs.prepare.outputs.stamp }}.${{ matrix.extension }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: x64
+
+      - name: Build portable release
+        shell: bash
+        env:
+          BUILD_FLAG: ${{ matrix.flag }}
+          STAMP: ${{ needs.prepare.outputs.stamp }}
+        run: python codes/scripts/build_release.py "$BUILD_FLAG" --stamp "$STAMP"
+
+      - name: Free disk space
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: rm -rf work/release/_cache "work/release/SVU-$PLATFORM"
+
+      - name: Verify release archive
+        shell: bash
+        run: python codes/scripts/check_release.py "$ARCHIVE"
+
+      - name: Upload verified archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: SVU-${{ matrix.platform }}
+          path: ${{ env.ARCHIVE }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified archives
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          win=(SVU-windows-x64-*.zip)
+          lin=(SVU-linux-x64-*.tar.gz)
+          if [ "${#win[@]}" -ne 1 ] || [ "${#lin[@]}" -ne 1 ]; then
+            echo "Ожидались один архив Windows и один архив Linux." >&2
+            exit 1
+          fi
+
+          sha256sum "${win[0]}" "${lin[0]}" > SHA256SUMS.txt
+          assets=("${win[0]}" "${lin[0]}" SHA256SUMS.txt)
+
+          prerelease=false
+          case "$RELEASE_TAG" in
+            *-*) prerelease=true ;;
+          esac
+
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            draft="$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)"
+            if [ "$draft" != "true" ]; then
+              echo "Релиз $RELEASE_TAG уже опубликован. Для новой сборки создайте новый тег." >&2
+              exit 1
+            fi
+            # Удалить файлы предыдущей незавершённой публикации.
+            gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' |
+              while IFS= read -r asset; do
+                gh release delete-asset "$RELEASE_TAG" "$asset" --yes
+              done
+            gh release upload "$RELEASE_TAG" "${assets[@]}"
+          else
+            gh release create "$RELEASE_TAG" "${assets[@]}" \
+              --verify-tag --draft --title "$RELEASE_TAG" --generate-notes
+          fi
+
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease="$prerelease"

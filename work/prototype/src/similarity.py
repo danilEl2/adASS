@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
-from typing import Dict, List, Sequence, Tuple
+from typing import Any, Dict, List, Sequence, Tuple
 
 import numpy as np
 
@@ -29,13 +30,15 @@ _MODEL_TAU = {
     "transformer": 0.80,
 }
 # Эквивалент прежних порогов косинуса 0,02 / 0,85 на шкале s.
+# ruBERT стартует с 0,9635; если этот порог выше всех троек текущей выдачи,
+# конвейер снижает его до сильнейших троек корпуса.
 _MODEL_TAU_TRIPLES = {
     "tfidf": 0.40,
     "tf-idf": 0.40,
     "sbert": 0.9659,
     "sentencerubert": 0.9659,
-    "rubert": 0.9659,
-    "transformer": 0.9659,
+    "rubert": 0.9635,
+    "transformer": 0.9635,
 }
 _SBERT_KEYS = {"sbert", "sentencerubert", "rubert", "transformer"}
 
@@ -52,6 +55,31 @@ def default_tau(model: str | None = "tfidf") -> float:
 def default_tau_triples(model: str | None = "tfidf") -> float:
     """Порог троек по умолчанию для модели."""
     return float(_MODEL_TAU_TRIPLES.get(_model_key(model), DEFAULT_TAU_TRIPLES))
+
+
+def relax_tau_triples_if_no_triple(min_scores: Sequence[float], tau: float) -> float:
+    """Если порог выше всех кандидатов, опустить его до сильнейшей тройки корпуса."""
+    values = [float(s) for s in min_scores if float(s) > 0.0]
+    requested = float(tau)
+    if not values:
+        return requested
+    if any(score >= requested for score in values):
+        return requested
+    peak = max(values)
+    relaxed = math.floor(peak * 10000 + 1e-9) / 10000.0
+    if relaxed <= 0.0 or not any(score >= relaxed for score in values):
+        return peak
+    return relaxed
+
+
+def applied_tau_triples(params: Dict[str, Any] | None, fallback: float) -> float:
+    """Порог троек, с которым собран текущий граф."""
+    raw = (params or {}).get("tau_triples")
+    if isinstance(raw, dict) and raw.get("vu_th") is not None:
+        return float(raw["vu_th"])
+    if raw is not None and not isinstance(raw, dict):
+        return float(raw)
+    return float(fallback)
 
 
 def uses_relative_fill(model: str | None) -> bool:

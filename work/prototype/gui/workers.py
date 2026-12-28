@@ -20,8 +20,12 @@ from src.converters.scanoval import (
 )
 from src.graph_builder import build_graph, link_pairs
 from src.pipeline import export_results, load_corpus, run_pipeline
-from src.similarity import default_tau, default_tau_triples
+from src.similarity import applied_tau_triples, default_tau, default_tau_triples
 from src.vectorize import vectorize_status
+
+
+def _use_default_tau_triples(model: str, tau_triples: float) -> bool:
+    return abs(float(tau_triples) - default_tau_triples(model)) < 1e-12
 
 
 class WorkerSignals(QObject):
@@ -197,12 +201,14 @@ class PipelineWorker(BaseWorker):
                 theta_vu_tt=self.tau_triples,
                 theta_th_tt=self.tau_triples,
                 model=self.model,
+                adapt_tau_triples=_use_default_tau_triples(self.model, self.tau_triples),
             )
             self.emit_progress(85, "Сопоставление завершено. Сохранение…")
 
             if self.export and self.out_dir is not None:
                 export_results(result, self.out_dir)
 
+            applied_triples = applied_tau_triples(result.get("params"), self.tau_triples)
             self.emit_progress(100, "Готово")
             self.emit_finished(
                 {
@@ -211,7 +217,7 @@ class PipelineWorker(BaseWorker):
                     "result": result,
                     "model": self.model,
                     "tau": self.tau,
-                    "tau_triples": self.tau_triples,
+                    "tau_triples": applied_triples,
                     "top_k": self.top_k,
                     "processed": n,
                     "errors": 0,
@@ -302,10 +308,12 @@ class CorpusPipelineWorker(BaseWorker):
                 theta_vu_tt=self.tau_triples,
                 theta_th_tt=self.tau_triples,
                 model=self.model,
+                adapt_tau_triples=_use_default_tau_triples(self.model, self.tau_triples),
             )
             self.emit_progress(85, "Сопоставление завершено. Сохранение…")
             if self.export and self.out_dir is not None:
                 export_results(result, self.out_dir)
+            applied_triples = applied_tau_triples(result.get("params"), self.tau_triples)
             self.emit_progress(100, "Готово")
             self.emit_finished(
                 {
@@ -313,7 +321,7 @@ class CorpusPipelineWorker(BaseWorker):
                     "result": result,
                     "model": self.model,
                     "tau": self.tau,
-                    "tau_triples": self.tau_triples,
+                    "tau_triples": applied_triples,
                     "top_k": self.top_k,
                     "processed": n,
                     "errors": 0,

@@ -590,7 +590,7 @@ class LoadTab(QWidget):
             path=path,
             model=self.state.model,
             tau=self.state.tau,
-            tau_triples=self.state.tau_triples,
+            tau_triples=self.state.requested_tau_triples(),
             top_k=self.state.top_k,
             out_dir=out_dir,
             export=True,
@@ -708,6 +708,10 @@ class LoadTab(QWidget):
         self.state.corpus_path = Path(data["corpus_path"]) if data.get("corpus_path") else None
         self.state.pipeline_result = result
         self.state.model = str(data.get("model") or self.state.model)
+        if data.get("tau") is not None:
+            self.state.tau = float(data["tau"])
+        if data.get("tau_triples") is not None:
+            self.state.tau_triples = float(data["tau_triples"])
         self.state.processed_count = int(data.get("processed") or 0)
         self.state.load_errors.clear()
 
