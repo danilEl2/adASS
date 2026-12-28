@@ -13,6 +13,13 @@ if str(_ROOT) not in sys.path:
 
 
 def main(argv: list[str] | None = None) -> int:
+    arguments = sys.argv[1:] if argv is None else argv
+    if arguments == ["--version"]:
+        from . import __version__
+
+        print(f"СВУ {__version__}")
+        return 0
+
     from ensure_env import ensure_runtime
 
     ensure_runtime(install=True)
@@ -58,6 +65,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--theta-vu-tt", type=float, default=None)
     parser.add_argument("--theta-th-tt", type=float, default=None)
     parser.add_argument("--seed", type=int, default=42)
+    from . import __version__
+
+    parser.add_argument("--version", action="version", version=f"СВУ {__version__}")
     args = parser.parse_args(argv)
 
     tau = default_tau(args.model) if args.tau is None else args.tau

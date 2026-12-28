@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QTabWidget,
 )
 
+from src import __version__
 from src.auth_store import AuthStore
 
 from .audit_dialog import AuditUsersDialog
@@ -29,7 +30,7 @@ class MainWindow(QMainWindow):
         if self.state.out_dir is None:
             self.state.out_dir = Path(__file__).resolve().parents[1] / "out"
 
-        title = "СВУ — сопоставление VU–TT–TH"
+        title = f"СВУ {__version__} — сопоставление VU–TT–TH"
         if self.state.current_user:
             title = f"{title} · {self.state.current_user.login}"
         self.setWindowTitle(title)

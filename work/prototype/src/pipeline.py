@@ -309,7 +309,10 @@ def export_results(result: Dict[str, Any], out_dir: Path) -> None:
     )
 
     params = result.get("params", {})
+    from . import __version__
+
     versions = {
+        "SVU": __version__,
         "python": sys.version.split()[0],
         "platform": platform.platform(),
         "numpy": np.__version__,

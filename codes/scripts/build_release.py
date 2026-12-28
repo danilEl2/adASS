@@ -6,9 +6,9 @@
 Выход (не для git):
   work/release/SVU-windows-x64/
   work/release/SVU-linux-x64/
-  work/release/SVU-windows-x64-YYYYMMDD.zip
-  work/release/SVU-linux-x64-YYYYMMDD.tar.gz
-  Метка архива задаётся --stamp; без флага берётся сегодняшняя дата YYYYMMDD.
+  work/release/SVU-windows-x64-X.Y.Z.zip
+  work/release/SVU-linux-x64-X.Y.Z.tar.gz
+  Версия архива берётся из work/prototype/src/__init__.py.
 """
 
 from __future__ import annotations
@@ -27,6 +27,9 @@ from datetime import date
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from release_version import current_version  # noqa: E402
+
 PROTO = REPO / "work" / "prototype"
 RELEASE = REPO / "work" / "release"
 CACHE = RELEASE / "_cache"
@@ -252,7 +255,7 @@ def write_text(path: Path, text: str, *, newline: str, bom: bool = False) -> Non
 
 
 def windows_readme() -> str:
-    return """СВУ — автономный комплект для Windows x64
+    return f"""СВУ {current_version()} — автономный комплект для Windows x64
 
 На этом компьютере не нужны Git и установленный Python.
 В каталоге runtime/ уже лежит Python 3.11 и пакеты прототипа.
@@ -286,7 +289,7 @@ def windows_readme() -> str:
 
 
 def linux_readme() -> str:
-    return """СВУ — автономный комплект для Linux x64
+    return f"""СВУ {current_version()} — автономный комплект для Linux x64
 
 На этом компьютере не нужны Git и установленный Python.
 В каталоге runtime/ уже лежит Python 3.11 и пакеты прототипа.
@@ -527,7 +530,9 @@ def build_linux(skip_pip: bool) -> Path:
 def write_root_readme(stamp: str) -> None:
     text = f"""# Релиз СВУ для стороннего ПК
 
-Дата сборки: {stamp}
+Версия: {stamp}
+
+Дата сборки: {date.today().isoformat()}
 
 | Архив | Система |
 | --- | --- |
@@ -554,7 +559,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--stamp",
         default="",
-        help="метка в имени архива, например 20261227.1; по умолчанию YYYYMMDD",
+        help="версия архива; если указана, должна совпадать с версией программы",
     )
     args = parser.parse_args(argv)
 
@@ -572,11 +577,14 @@ def main(argv: list[str] | None = None) -> int:
     if not PROTO.is_dir():
         raise SystemExit(f"нет каталога прототипа: {PROTO}")
 
+    stamp = current_version()
+    if args.stamp and args.stamp.strip() != stamp:
+        raise SystemExit(
+            f"Указанная версия {args.stamp!r} не совпадает с версией программы {stamp}."
+        )
+
     RELEASE.mkdir(parents=True, exist_ok=True)
     CACHE.mkdir(parents=True, exist_ok=True)
-    stamp = (args.stamp or date.today().strftime("%Y%m%d")).strip()
-    if not stamp or any(ch in stamp for ch in r'\/:*?"<>|'):
-        raise SystemExit(f"недопустимая метка архива: {stamp!r}")
 
     if build_win:
         win_kit = build_windows(skip_pip=args.skip_pip)

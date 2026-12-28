@@ -60,6 +60,19 @@ def main() -> int:
             subprocess.check_call([str(python), *command], cwd=str(app), env=env)
 
         run("ensure_env.py", "--no-install")
+        version = subprocess.check_output(
+            [str(python), "-m", "src.cli", "--version"],
+            cwd=str(app),
+            env=env,
+            text=True,
+            encoding="utf-8",
+        ).strip()
+        suffix = ".zip" if windows else ".tar.gz"
+        expected = f"{kit_name}-{version.removeprefix('СВУ ')}{suffix}"
+        if archive.name != expected:
+            raise SystemExit(
+                f"Версия программы ({version}) не соответствует имени архива {archive.name}"
+            )
         run(
             "-c",
             "import pymorphy3, sklearn, matplotlib, networkx, numpy, openpyxl, torch, transformers; "

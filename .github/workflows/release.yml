@@ -22,11 +22,30 @@ jobs:
   prepare:
     runs-on: ubuntu-latest
     outputs:
-      stamp: ${{ steps.date.outputs.stamp }}
+      stamp: ${{ steps.version.outputs.stamp }}
     steps:
-      - id: date
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: x64
+
+      - id: version
         shell: bash
-        run: echo "stamp=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ "$REF_TYPE" = "tag" ]; then
+            version="$(python codes/scripts/release_version.py --check-tag "$REF_NAME")"
+          else
+            version="$(python codes/scripts/release_version.py)"
+          fi
+          echo "stamp=$version" >> "$GITHUB_OUTPUT"
 
   build:
     needs: prepare
@@ -84,7 +103,7 @@ jobs:
           retention-days: 7
 
   publish:
-    needs: build
+    needs: [prepare, build]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -103,12 +122,19 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.prepare.outputs.stamp }}
         working-directory: dist
         run: |
           set -euo pipefail
           shopt -s nullglob
-          win=(SVU-windows-x64-*.zip)
-          lin=(SVU-linux-x64-*.tar.gz)
+          if [ "$RELEASE_TAG" != "v$VERSION" ]; then
+            echo "Тег $RELEASE_TAG не соответствует версии $VERSION." >&2
+            exit 1
+          fi
+          win=("SVU-windows-x64-$VERSION.zip")
+          lin=("SVU-linux-x64-$VERSION.tar.gz")
+          [ -f "${win[0]}" ] || win=()
+          [ -f "${lin[0]}" ] || lin=()
           if [ "${#win[@]}" -ne 1 ] || [ "${#lin[@]}" -ne 1 ]; then
             echo "Ожидались один архив Windows и один архив Linux." >&2
             exit 1
@@ -136,7 +162,7 @@ jobs:
             gh release upload "$RELEASE_TAG" "${assets[@]}"
           else
             gh release create "$RELEASE_TAG" "${assets[@]}" \
-              --verify-tag --draft --title "$RELEASE_TAG" --generate-notes
+              --verify-tag --draft --title "СВУ $VERSION — Windows и Linux" --generate-notes
           fi
 
-          gh release edit "$RELEASE_TAG" --draft=false --prerelease="$prerelease"
+          gh release edit "$RELEASE_TAG" --title "СВУ $VERSION — Windows и Linux" --draft=false --prerelease="$prerelease"
