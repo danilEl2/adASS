@@ -21,6 +21,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from src.similarity import default_tau_triples
+
 from .state import AppState
 from .workers import GraphRebuildWorker
 
@@ -304,7 +306,10 @@ class GraphTab(QWidget):
         self.tau_spin.setDecimals(4)
         self.tau_spin.setValue(self.state.tau_triples)
         self.tau_spin.setToolTip(
-            "Порог троек по баллу s. Для TF-IDF по умолчанию 0,40, для SBERT — 0,9659. "
+            "Порог троек по баллу s. Для TF-IDF по умолчанию 0,40, для SBERT — 0,9659, "
+            "для ruBERT — 0,9635. Если стартовый порог выше всех троек корпуса, "
+            "после загрузки поле показывает сниженное значение. "
+            "При загрузке другого корпуса и пересчёте автоматический порог определяется заново. "
             "Этот порог применяется ко всем трём рёбрам "
             "и к чекбоксу «только вершины, входящие в тройки». "
             "Значение можно изменить и нажать «Построить». "
@@ -572,6 +577,10 @@ class GraphTab(QWidget):
             self.tau_spin.blockSignals(True)
             self.tau_spin.setValue(tau)
             self.tau_spin.blockSignals(False)
+        elif self.state.tau_triples_auto:
+            displayed = self.tau_spin.textFromValue(float(self.state.tau_triples))
+            if self.tau_spin.textFromValue(tau) == displayed:
+                tau = float(self.state.tau_triples)
         if not (0.0 <= tau <= 1.0):
             QMessageBox.warning(
                 self,
@@ -595,6 +604,9 @@ class GraphTab(QWidget):
             return
 
         if self.state.is_admin() and abs(tau - float(self.state.tau_triples)) > 1e-12:
+            self.state.tau_triples_auto = (
+                abs(tau - default_tau_triples(self.state.model)) < 1e-12
+            )
             self.state.audit_event(
                 "tau_triples_change",
                 entity_type="graph",

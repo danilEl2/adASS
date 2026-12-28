@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QDoubleSpinBox,
@@ -28,6 +27,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .score_colors import scale_from_result
 from .state import AppState
 from .workers import CorpusPipelineWorker
 
@@ -37,24 +37,6 @@ STATUS_LABELS = {
     "rejected": "Отклонено",
     "pending": "Ожидает",
 }
-
-# Цвета сходства зависят от шкалы балла s: TF-IDF и SBERT дают разный диапазон.
-COLOR_HIGH = QColor(198, 239, 206)  # зелёный
-COLOR_MID = QColor(255, 243, 176)  # жёлтый
-COLOR_LOW = QColor(220, 220, 220)  # серый
-
-
-def _score_color(score: float, model: str = "tfidf") -> QColor:
-    key = (model or "tfidf").lower().strip()
-    if key in {"sbert", "sentencerubert", "rubert", "transformer"}:
-        high, mid = 0.9676, 0.9660
-    else:
-        high, mid = 0.80, 0.60
-    if score >= high:
-        return COLOR_HIGH
-    if score >= mid:
-        return COLOR_MID
-    return COLOR_LOW
 
 
 _BDU_VULN_NAMES: dict[str, str] | None = None
@@ -128,6 +110,7 @@ class MatchTab(QWidget):
         self._current_vu: str | None = None
         self._matches_by_vu: dict[str, list[Any]] = {}
         self._dirty = False
+        self._color_scale = scale_from_result(None, self.state.tau)
         self._build_ui()
         self.refresh()
 
@@ -152,10 +135,11 @@ class MatchTab(QWidget):
             QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
         )
         self.tau_spin.setToolTip(
-            "Порог балла s. Для TF-IDF по умолчанию 0,60, для SBERT — 0,80. "
-            "Для SBERT дополнительно действует относительный порог: "
+            "Порог балла s. Для TF-IDF по умолчанию 0,60, для SBERT и ruBERT — 0,80. "
+            "Для SBERT и ruBERT дополнительно действует относительный порог: "
             "по каждой уязвимости остаются пары с s не ниже максимума минус 0,002. "
             "Значение можно изменить и нажать «Пересчитать»: выдача пар меняется. "
+            "После пересчёта цвета сходства считаются заново. "
             "Изменение доступно учётке администратора."
         )
         tau_row.addWidget(self.tau_spin)
@@ -265,6 +249,10 @@ class MatchTab(QWidget):
         self.tau_spin.blockSignals(False)
 
         self._rebuild_index()
+        self._color_scale = scale_from_result(self.state.pipeline_result, self.state.tau)
+        score_header = self.candidates.horizontalHeaderItem(2)
+        if score_header is not None:
+            score_header.setToolTip(self._color_scale.tooltip())
         self._populate_vu_table()
         self._update_counters()
         has = self.state.has_results()
@@ -404,7 +392,8 @@ class MatchTab(QWidget):
             )
             score_item = QTableWidgetItem(f"{score:.4f}")
             score_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            score_item.setBackground(_score_color(score, self.state.model))
+            score_item.setBackground(self._color_scale.color(score))
+            score_item.setToolTip(self._color_scale.tooltip())
             status_item = QTableWidgetItem(STATUS_LABELS.get(status, status))
             status_item.setData(Qt.ItemDataRole.UserRole, status)
 
@@ -595,7 +584,7 @@ class MatchTab(QWidget):
         self.state.audit_event(
             "tau_recalculate",
             entity_type="pipeline",
-            details={"tau": tau, "tau_triples": self.state.tau_triples},
+            details={"tau": tau, "tau_triples": self.state.requested_tau_triples()},
         )
 
         self.busy_label.setText("Пересчёт…")
@@ -606,7 +595,7 @@ class MatchTab(QWidget):
             corpus=corpus,
             model=self.state.model,
             tau=tau,
-            tau_triples=self.state.tau_triples,
+            tau_triples=self.state.requested_tau_triples(),
             top_k=self.state.top_k,
             out_dir=out_dir,
             export=True,
@@ -639,6 +628,8 @@ class MatchTab(QWidget):
         old_statuses = dict(self.state.match_statuses)
         self.state.pipeline_result = result
         self.state.tau = float(data.get("tau", self.state.tau))
+        if data.get("tau_triples") is not None:
+            self.state.tau_triples = float(data["tau_triples"])
         self.state.model = str(data.get("model") or self.state.model)
 
         # Сохранить прежние статусы для пар, которые остались в выдаче.

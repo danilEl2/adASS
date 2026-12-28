@@ -18,7 +18,7 @@ def main(argv: list[str] | None = None) -> int:
     ensure_runtime(install=True)
 
     from .pipeline import export_results, load_corpus, run_pipeline
-    from .similarity import default_tau, default_tau_triples
+    from .similarity import applied_tau_triples, default_tau, default_tau_triples
 
     parser = argparse.ArgumentParser(
         description="Прототип автоматизированного сопоставления VU–TT–TH (Text Mining)"
@@ -44,14 +44,15 @@ def main(argv: list[str] | None = None) -> int:
         dest="tau",
         type=float,
         default=None,
-        help="Порог балла s для пар VU–TH (по умолчанию 0.60 для TF-IDF и 0.80 для SBERT). "
-        "Для SBERT дополнительно действует относительный порог s_max − 0.002",
+        help="Порог балла s для пар VU–TH (по умолчанию 0.60 для TF-IDF и 0.80 для SBERT/ruBERT). "
+        "Для SBERT и ruBERT дополнительно действует относительный порог s_max − 0.002",
     )
     parser.add_argument(
         "--tau_triples",
         type=float,
         default=None,
-        help="Порог троек по баллу s; задаёт vu-th, vu-tt и th-tt (по умолчанию 0.40 / 0.9659)",
+        help="Порог троек по баллу s; задаёт vu-th, vu-tt и th-tt "
+        "(по умолчанию 0.40 для TF-IDF, 0.9659 для SBERT, 0.9635 для ruBERT)",
     )
     parser.add_argument("--theta-vu-th", type=float, default=None)
     parser.add_argument("--theta-vu-tt", type=float, default=None)
@@ -66,6 +67,12 @@ def main(argv: list[str] | None = None) -> int:
     theta_vu_th = args.theta_vu_th if args.theta_vu_th is not None else tau_triples
     theta_vu_tt = args.theta_vu_tt if args.theta_vu_tt is not None else tau_triples
     theta_th_tt = args.theta_th_tt if args.theta_th_tt is not None else tau_triples
+    adapt_tau_triples = (
+        args.tau_triples is None
+        and args.theta_vu_th is None
+        and args.theta_vu_tt is None
+        and args.theta_th_tt is None
+    )
 
     try:
         corpus = load_corpus(args.data)
@@ -78,6 +85,7 @@ def main(argv: list[str] | None = None) -> int:
             theta_th_tt=theta_th_tt,
             model=args.model,
             seed=args.seed,
+            adapt_tau_triples=adapt_tau_triples,
         )
         export_results(result, args.out)
     except (FileNotFoundError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
@@ -85,7 +93,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     m = result["metrics"]
+    applied = applied_tau_triples(result.get("params"), tau_triples)
     print(f"Модель: {args.model}")
+    print(f"Порог троек: {applied:.4f}")
     print(f"Троек Vul-Th-TT: {len(result['triples'])}")
     print(
         f"Accuracy={m['accuracy']:.3f}  Precision={m['precision']:.3f}  "

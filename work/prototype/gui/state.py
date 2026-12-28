@@ -64,6 +64,7 @@ class AppState:
     model: str = "tfidf"
     tau: float = default_tau("tfidf")
     tau_triples: float = default_tau_triples("tfidf")
+    tau_triples_auto: bool = True
     top_k: int = 5
 
     pipeline_result: dict[str, Any] | None = None
@@ -86,6 +87,13 @@ class AppState:
             self.model = model
         self.tau = default_tau(self.model)
         self.tau_triples = default_tau_triples(self.model)
+        self.tau_triples_auto = True
+
+    def requested_tau_triples(self) -> float:
+        """Начальный порог для нового расчёта: автоматический или заданный вручную."""
+        if self.tau_triples_auto:
+            return default_tau_triples(self.model)
+        return self.tau_triples
 
     def is_admin(self) -> bool:
         return bool(self.current_user and self.current_user.has_role(ROLE_ADMIN))

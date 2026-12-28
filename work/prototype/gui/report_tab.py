@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import Qt, QDate, Signal
-from PySide6.QtGui import QColor, QPageSize, QTextDocument
+from PySide6.QtGui import QPageSize, QTextDocument
 from PySide6.QtPrintSupport import QPrintDialog, QPrinter
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
 
 from src.graph_builder import tactic_label
 
+from .score_colors import scale_from_result
 from .state import AppState
 
 _TT_ID = re.compile(r"T\d+(?:\.\d+)?")
@@ -49,38 +50,8 @@ STATUS_FILTER_MAP = {
     "Ожидает": "pending",
 }
 
-COLOR_HIGH = QColor(198, 239, 206)
-COLOR_MID = QColor(255, 243, 176)
-COLOR_LOW = QColor(220, 220, 220)
-
 _BDU_YEAR_RE = re.compile(r"BDU:(\d{4})-", re.IGNORECASE)
 REPORT_FILTER_ALL = "Все отчёты"
-
-
-def _score_color(score: float, model: str = "tfidf") -> QColor:
-    key = (model or "tfidf").lower().strip()
-    if key in {"sbert", "sentencerubert", "rubert", "transformer"}:
-        high, mid = 0.9676, 0.9660
-    else:
-        high, mid = 0.80, 0.60
-    if score >= high:
-        return COLOR_HIGH
-    if score >= mid:
-        return COLOR_MID
-    return COLOR_LOW
-
-
-def _score_class(score: float, model: str = "tfidf") -> str:
-    key = (model or "tfidf").lower().strip()
-    if key in {"sbert", "sentencerubert", "rubert", "transformer"}:
-        high, mid = 0.9676, 0.9660
-    else:
-        high, mid = 0.80, 0.60
-    if score >= high:
-        return "hi"
-    if score >= mid:
-        return "mid"
-    return "lo"
 
 
 def _entity_year(entity: dict[str, Any] | None, entity_id: str) -> int | None:
@@ -123,6 +94,7 @@ class ReportTab(QWidget):
         super().__init__(parent)
         self.state = state
         self._rows: list[dict[str, Any]] = []
+        self._color_scale = scale_from_result(None, self.state.tau)
         self._build_ui()
         self.refresh()
 
@@ -280,6 +252,10 @@ class ReportTab(QWidget):
         self._rebuild_report_id_filter()
         self._sync_scan_date_defaults()
         self._update_scan_meta_label()
+        self._color_scale = scale_from_result(self.state.pipeline_result, self.state.tau)
+        score_header = self.table.horizontalHeaderItem(3)
+        if score_header is not None:
+            score_header.setToolTip(self._color_scale.tooltip())
         self._apply_filters()
 
     def _default_object(self) -> str:
@@ -512,7 +488,8 @@ class ReportTab(QWidget):
                 QTableWidgetItem(row["tt"] or "—"),
             ]
             items[3].setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            items[3].setBackground(_score_color(row["score"], self.state.model))
+            items[3].setBackground(self._color_scale.color(row["score"]))
+            items[3].setToolTip(self._color_scale.tooltip())
             for col, item in enumerate(items):
                 self.table.setItem(i, col, item)
 
@@ -651,7 +628,7 @@ class ReportTab(QWidget):
             "</tr></thead><tbody>",
         ]
         for r in rows:
-            cls = _score_class(r["score"], self.state.model)
+            cls = self._color_scale.css_class(r["score"])
             lines.append(
                 "<tr>"
                 f"<td>{r['vu_id']}</td>"

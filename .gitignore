@@ -9,6 +9,9 @@
 !codes/**
 !work/
 !work/**
+!.github/
+!.github/workflows/
+!.github/workflows/**
 
 # Safety: never track secrets
 secret.txt
@@ -39,6 +42,9 @@ work/prototype/.cache/**
 # pyvis HTML sidecar (vis.js / tom-select), not part of the app
 work/prototype/lib/
 work/prototype/lib/**
+# Локальный отчёт об уязвимостях
+/work/prototype/ачет.html
+
 # Автономный релиз: portable CPython, site-packages, zip/tar.gz
 work/release/
 work/release/**

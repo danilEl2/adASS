@@ -14,7 +14,7 @@ import networkx as nx
 import numpy as np
 
 from .fstec_ids import apply_fstec_tactic_ids
-from .graph_builder import build_graph, link_pairs
+from .graph_builder import KIND_TRIPLE, build_graph, find_triples, link_pairs
 from .similarity import (
     DEFAULT_TAU,
     DEFAULT_TAU_TRIPLES,
@@ -25,6 +25,7 @@ from .similarity import (
     normalize_matrix,
     positive_score_map,
     relative_delta_for,
+    relax_tau_triples_if_no_triple,
     top_k_matches,
     uses_relative_fill,
 )
@@ -55,6 +56,7 @@ def run_pipeline(
     theta_th_tt: float = DEFAULT_TAU_TRIPLES,
     model: str = "tfidf",
     seed: int = 42,
+    adapt_tau_triples: bool = False,
 ) -> Dict[str, Any]:
     if not (0.0 <= threshold <= 1.0):
         raise ValueError(f"Порог τ должен быть в [0; 1], получено: {threshold}")
@@ -132,6 +134,12 @@ def run_pipeline(
         relative_fill=False,
     )
 
+    theta_requested = {
+        "vu_th": float(theta_vu_th),
+        "vu_tt": float(theta_vu_tt),
+        "th_tt": float(theta_th_tt),
+    }
+    tau_triples_adapted = False
     triples = link_pairs(
         matches_vu_th,
         matches_vu_tt,
@@ -142,6 +150,33 @@ def run_pipeline(
         theta_vu_tt=theta_vu_tt,
         theta_th_tt=theta_th_tt,
     )
+    same_theta = theta_vu_th == theta_vu_tt == theta_th_tt
+    if adapt_tau_triples and same_theta and not any(t.kind == KIND_TRIPLE for t in triples):
+        candidates = find_triples(
+            matches_vu_th,
+            matches_vu_tt,
+            matches_th_tt,
+            theta_vu_th=0.0,
+            theta_vu_tt=0.0,
+            theta_th_tt=0.0,
+        )
+        relaxed = relax_tau_triples_if_no_triple(
+            [t.min_score for t in candidates],
+            theta_vu_th,
+        )
+        if relaxed < theta_vu_th:
+            theta_vu_th = theta_vu_tt = theta_th_tt = relaxed
+            tau_triples_adapted = True
+            triples = link_pairs(
+                matches_vu_th,
+                matches_vu_tt,
+                matches_th_tt,
+                scores_vu_tt,
+                scores_th_tt,
+                theta_vu_th=theta_vu_th,
+                theta_vu_tt=theta_vu_tt,
+                theta_th_tt=theta_th_tt,
+            )
     graph = build_graph(triples)
 
     expert_pairs = [
@@ -199,6 +234,8 @@ def run_pipeline(
                 "vu_tt": theta_vu_tt,
                 "th_tt": theta_th_tt,
             },
+            "tau_triples_requested": theta_requested,
+            "tau_triples_adapted": tau_triples_adapted,
             "seed": seed,
         },
     }
@@ -304,6 +341,7 @@ def export_results(result: Dict[str, Any], out_dir: Path) -> None:
         f"- relative_fill: `{params.get('relative_fill')}`",
         f"- relative_delta: `{params.get('relative_delta')}`",
         f"- tau_triples: `{params.get('tau_triples')}`",
+        f"- tau_triples_adapted: `{params.get('tau_triples_adapted', False)}`",
         f"- seed: `{params.get('seed')}`",
         "",
         "## Версии",

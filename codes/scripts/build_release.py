@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -134,20 +135,37 @@ def run(cmd: list[str], *, cwd: Path | None = None, env: dict[str, str] | None =
     subprocess.check_call(cmd, cwd=str(cwd) if cwd else None, env=env)
 
 
+def linux_path(path: Path) -> str:
+    if os.name == "nt":
+        return wsl_path(path)
+    return str(path.absolute())
+
+
+def quote_linux(path: Path) -> str:
+    return shlex.quote(linux_path(path))
+
+
+def run_linux(script: str) -> None:
+    if os.name == "nt":
+        run(["wsl", "-d", "Ubuntu", "--", "bash", "-lc", script])
+    else:
+        run(["bash", "-c", script])
+
+
 def extract_linux_runtime(archive: Path, runtime_dir: Path) -> None:
     if runtime_dir.exists():
         shutil.rmtree(runtime_dir)
     runtime_dir.parent.mkdir(parents=True, exist_ok=True)
-    parent = wsl_path(runtime_dir.parent)
-    archive_wsl = wsl_path(archive)
+    parent = linux_path(runtime_dir.parent)
+    q = shlex.quote
     script = (
         "set -euo pipefail; "
-        f"rm -rf '{parent}/python' '{parent}/runtime'; "
-        f"tar -xzf '{archive_wsl}' -C '{parent}'; "
-        f"mv '{parent}/python' '{parent}/runtime'; "
-        f"test -x '{parent}/runtime/bin/python3'"
+        f"rm -rf {q(parent + '/python')} {q(parent + '/runtime')}; "
+        f"tar -xzf {quote_linux(archive)} -C {q(parent)}; "
+        f"mv {q(parent + '/python')} {q(parent + '/runtime')}; "
+        f"test -x {q(parent + '/runtime/bin/python3')}"
     )
-    run(["wsl", "-d", "Ubuntu", "--", "bash", "-lc", script])
+    run_linux(script)
 
 
 def isolated_env() -> dict[str, str]:
@@ -451,16 +469,15 @@ def zip_windows(kit: Path, archive: Path) -> None:
 def tar_linux(kit: Path, archive: Path) -> None:
     if archive.exists():
         archive.unlink()
-    kit_wsl = wsl_path(kit)
-    archive_wsl = wsl_path(archive)
-    parent_wsl = wsl_path(kit.parent)
+    kit_linux = linux_path(kit)
+    q = shlex.quote
     script = (
         "set -euo pipefail; "
-        f"chmod +x '{kit_wsl}/zapustit.sh' '{kit_wsl}/proverka.sh' "
-        f"'{kit_wsl}/runtime/bin/python3' || true; "
-        f"tar -czf '{archive_wsl}' -C '{parent_wsl}' '{kit.name}'"
+        f"chmod +x {q(kit_linux + '/zapustit.sh')} {q(kit_linux + '/proverka.sh')} "
+        f"{q(kit_linux + '/runtime/bin/python3')} || true; "
+        f"tar -czf {quote_linux(archive)} -C {quote_linux(kit.parent)} {q(kit.name)}"
     )
-    run(["wsl", "-d", "Ubuntu", "--", "bash", "-lc", script])
+    run_linux(script)
     log(f"архив: {archive} ({archive.stat().st_size} байт)")
 
 
@@ -492,18 +509,18 @@ def build_linux(skip_pip: bool) -> Path:
     if not skip_pip:
         wheelhouse = CACHE / "wheels-linux-cp311"
         download_linux_wheels(kit / "app" / "requirements.txt", wheelhouse)
-        py = wsl_path(kit / "runtime" / "bin" / "python3")
-        app = wsl_path(kit / "app")
-        req = wsl_path(kit / "app" / "requirements.txt")
-        wheels = wsl_path(wheelhouse)
+        py = quote_linux(kit / "runtime" / "bin" / "python3")
+        app = quote_linux(kit / "app")
+        req = quote_linux(kit / "app" / "requirements.txt")
+        wheels = quote_linux(wheelhouse)
         script = (
             "set -euo pipefail; "
             "export PYTHONNOUSERSITE=1; "
-            f"cd '{app}'; "
-            f"'{py}' -m pip install --no-index --find-links '{wheels}' -r '{req}'; "
-            f"'{py}' ensure_env.py --no-install"
+            f"cd {app}; "
+            f"{py} -m pip install --no-index --find-links {wheels} -r {req}; "
+            f"{py} ensure_env.py --no-install"
         )
-        run(["wsl", "-d", "Ubuntu", "--", "bash", "-lc", script])
+        run_linux(script)
     return kit
 
 
@@ -541,8 +558,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    if args.windows_only and args.linux_only:
+        parser.error("--windows-only и --linux-only нельзя использовать одновременно")
+    build_win = not args.linux_only
+    build_lin = not args.windows_only
     if os.name != "nt":
-        raise SystemExit("Сборку запускайте из Windows: нужен WSL Ubuntu для Linux-комплекта.")
+        if not sys.platform.startswith("linux"):
+            raise SystemExit("Сборка поддерживается в Windows и Linux.")
+        if args.windows_only:
+            raise SystemExit("Windows-комплект собирайте в Windows.")
+        # В Linux по умолчанию собирается только Linux-комплект.
+        build_win = False
     if not PROTO.is_dir():
         raise SystemExit(f"нет каталога прототипа: {PROTO}")
 
@@ -552,10 +578,10 @@ def main(argv: list[str] | None = None) -> int:
     if not stamp or any(ch in stamp for ch in r'\/:*?"<>|'):
         raise SystemExit(f"недопустимая метка архива: {stamp!r}")
 
-    if not args.linux_only:
+    if build_win:
         win_kit = build_windows(skip_pip=args.skip_pip)
         zip_windows(win_kit, RELEASE / f"SVU-windows-x64-{stamp}.zip")
-    if not args.windows_only:
+    if build_lin:
         linux_kit = build_linux(skip_pip=args.skip_pip)
         tar_linux(linux_kit, RELEASE / f"SVU-linux-x64-{stamp}.tar.gz")
 
